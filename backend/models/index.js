@@ -2,12 +2,18 @@
 const sequelize = require('../db');
 const StudentModel = require('./Student');
 const AdminModel = require('./Admin');
+const LeaveModel = require('./Leave');
+const ComplaintModel = require('./Complaint');
 
 const Student = StudentModel(sequelize);
 const Admin = AdminModel(sequelize);
+const Leave = LeaveModel(sequelize);
+const Complaint = ComplaintModel(sequelize);
 
 module.exports = {
   sequelize,
   Student,
-  Admin
+  Admin,
+  Leave,
+  Complaint
 };

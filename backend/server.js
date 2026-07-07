@@ -2,7 +2,7 @@
 const express = require('express');
 const bcryptjs = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { sequelize, Student, Admin } = require('./models');
+const { sequelize, Student, Admin, Leave, Complaint } = require('./models');
 require('dotenv').config();
 
 const app = express();
@@ -186,6 +186,169 @@ app.post('/api/auth/login-admin', async (req, res) => {
       message: 'Login successful!',
       token,
       admin: { id: admin.id, email: admin.email, name: admin.name }
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== APPLY FOR LEAVE =====
+app.post('/api/student/leave', async (req, res) => {
+  try {
+    const { student_id, start_date, end_date, reason } = req.body;
+
+    // Validate
+    if (!student_id || !start_date || !end_date) {
+      return res.json({ success: false, message: 'Student ID, start_date, end_date required' });
+    }
+
+    // Create leave
+    const leave = await Leave.create({
+      student_id,
+      start_date,
+      end_date,
+      reason,
+      status: 'pending'
+    });
+
+    res.json({
+      success: true,
+      message: 'Leave applied!',
+      data: leave
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== GET MY LEAVES =====
+app.get('/api/student/leaves/:student_id', async (req, res) => {
+  try {
+    const { student_id } = req.params;
+
+    const leaves = await Leave.findAll({
+      where: { student_id }
+    });
+
+    res.json({
+      success: true,
+      data: leaves
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: APPROVE LEAVE =====
+app.put('/api/admin/leave/:leave_id/approve', async (req, res) => {
+  try {
+    const { leave_id } = req.params;
+
+    const leave = await Leave.findByPk(leave_id);
+    if (!leave) {
+      return res.json({ success: false, message: 'Leave not found' });
+    }
+
+    // Update status
+    await leave.update({ status: 'approved' });
+
+    res.json({
+      success: true,
+      message: 'Leave approved!',
+      data: leave
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: REJECT LEAVE =====
+app.put('/api/admin/leave/:leave_id/reject', async (req, res) => {
+  try {
+    const { leave_id } = req.params;
+
+    const leave = await Leave.findByPk(leave_id);
+    if (!leave) {
+      return res.json({ success: false, message: 'Leave not found' });
+    }
+
+    // Update status
+    await leave.update({ status: 'rejected' });
+
+    res.json({
+      success: true,
+      message: 'Leave rejected!',
+      data: leave
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== FILE COMPLAINT =====
+app.post('/api/student/complaint', async (req, res) => {
+  try {
+    const { student_id, title, description } = req.body;
+
+    // Validate
+    if (!student_id || !title) {
+      return res.json({ success: false, message: 'Student ID and title required' });
+    }
+
+    // Create complaint
+    const complaint = await Complaint.create({
+      student_id,
+      title,
+      description,
+      status: 'open'
+    });
+
+    res.json({
+      success: true,
+      message: 'Complaint filed!',
+      data: complaint
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== GET MY COMPLAINTS =====
+app.get('/api/student/complaints/:student_id', async (req, res) => {
+  try {
+    const { student_id } = req.params;
+
+    const complaints = await Complaint.findAll({
+      where: { student_id }
+    });
+
+    res.json({
+      success: true,
+      data: complaints
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: UPDATE COMPLAINT STATUS =====
+app.put('/api/admin/complaint/:complaint_id/status', async (req, res) => {
+  try {
+    const { complaint_id } = req.params;
+    const { status } = req.body;
+
+    const complaint = await Complaint.findByPk(complaint_id);
+    if (!complaint) {
+      return res.json({ success: false, message: 'Complaint not found' });
+    }
+
+    // Update status
+    await complaint.update({ status });
+
+    res.json({
+      success: true,
+      message: 'Complaint updated!',
+      data: complaint
     });
   } catch (error) {
     res.json({ success: false, error: error.message });
