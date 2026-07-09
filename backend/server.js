@@ -2,7 +2,7 @@
 const express = require('express');
 const bcryptjs = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { sequelize, Student, Admin, Leave, Complaint } = require('./models');
+const { sequelize, Student, Admin, Leave, Complaint, Notice } = require('./models');
 require('dotenv').config();
 
 const app = express();
@@ -349,6 +349,307 @@ app.put('/api/admin/complaint/:complaint_id/status', async (req, res) => {
       success: true,
       message: 'Complaint updated!',
       data: complaint
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+
+// ===== ADMIN: GET ALL STUDENTS =====
+app.get('/api/admin/students', async (req, res) => {
+  try {
+    const students = await Student.findAll({
+      attributes: { exclude: ['password'] } // Don't send passwords
+    });
+
+    res.json({
+      success: true,
+      data: students
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: GET SINGLE STUDENT =====
+app.get('/api/admin/students/:student_id', async (req, res) => {
+  try {
+    const { student_id } = req.params;
+
+    const student = await Student.findByPk(student_id, {
+      attributes: { exclude: ['password'] }
+    });
+
+    if (!student) {
+      return res.json({ success: false, message: 'Student not found' });
+    }
+
+    res.json({
+      success: true,
+      data: student
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: UPDATE STUDENT =====
+app.put('/api/admin/students/:student_id', async (req, res) => {
+  try {
+    const { student_id } = req.params;
+    const { name, phone, room_number } = req.body;
+
+    const student = await Student.findByPk(student_id);
+    if (!student) {
+      return res.json({ success: false, message: 'Student not found' });
+    }
+
+    // Update only allowed fields
+    await student.update({
+      name: name || student.name,
+      phone: phone || student.phone,
+      room_number: room_number || student.room_number
+    });
+
+    res.json({
+      success: true,
+      message: 'Student updated!',
+      data: student
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: DEACTIVATE STUDENT =====
+app.put('/api/admin/students/:student_id/deactivate', async (req, res) => {
+  try {
+    const { student_id } = req.params;
+
+    const student = await Student.findByPk(student_id);
+    if (!student) {
+      return res.json({ success: false, message: 'Student not found' });
+    }
+
+    await student.update({ is_active: false });
+
+    res.json({
+      success: true,
+      message: 'Student deactivated!',
+      data: student
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: GET ALL LEAVES =====
+app.get('/api/admin/leaves', async (req, res) => {
+  try {
+    const leaves = await Leave.findAll();
+
+    res.json({
+      success: true,
+      data: leaves
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== ADMIN: GET ALL COMPLAINTS =====
+app.get('/api/admin/complaints', async (req, res) => {
+  try {
+    const complaints = await Complaint.findAll();
+
+    res.json({
+      success: true,
+      data: complaints
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+
+// ===== CREATE NOTICE =====
+app.post('/api/admin/notice', async (req, res) => {
+  try {
+    const { title, description, created_by } = req.body;
+
+    // Validate
+    if (!title || !created_by) {
+      return res.json({ success: false, message: 'Title and created_by required' });
+    }
+
+    // Create notice
+    const notice = await Notice.create({
+      title,
+      description,
+      created_by
+    });
+
+    res.json({
+      success: true,
+      message: 'Notice created!',
+      data: notice
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== GET ALL NOTICES =====
+app.get('/api/notices', async (req, res) => {
+  try {
+    const notices = await Notice.findAll({
+      order: [['created_at', 'DESC']]
+    });
+
+    res.json({
+      success: true,
+      data: notices
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== GET SINGLE NOTICE =====
+app.get('/api/notices/:notice_id', async (req, res) => {
+  try {
+    const { notice_id } = req.params;
+
+    const notice = await Notice.findByPk(notice_id);
+    if (!notice) {
+      return res.json({ success: false, message: 'Notice not found' });
+    }
+
+    res.json({
+      success: true,
+      data: notice
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== UPDATE NOTICE =====
+app.put('/api/admin/notice/:notice_id', async (req, res) => {
+  try {
+    const { notice_id } = req.params;
+    const { title, description } = req.body;
+
+    const notice = await Notice.findByPk(notice_id);
+    if (!notice) {
+      return res.json({ success: false, message: 'Notice not found' });
+    }
+
+    await notice.update({
+      title: title || notice.title,
+      description: description || notice.description
+    });
+
+    res.json({
+      success: true,
+      message: 'Notice updated!',
+      data: notice
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== DELETE NOTICE =====
+app.delete('/api/admin/notice/:notice_id', async (req, res) => {
+  try {
+    const { notice_id } = req.params;
+
+    const notice = await Notice.findByPk(notice_id);
+    if (!notice) {
+      return res.json({ success: false, message: 'Notice not found' });
+    }
+
+    await notice.destroy();
+
+    res.json({
+      success: true,
+      message: 'Notice deleted!'
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+
+// ===== ADMIN DASHBOARD =====
+app.get('/api/admin/dashboard', async (req, res) => {
+  try {
+    // Get all counts
+    const totalStudents = await Student.count();
+    const totalAdmins = await Admin.count();
+    const pendingLeaves = await Leave.count({ where: { status: 'pending' } });
+    const approvedLeaves = await Leave.count({ where: { status: 'approved' } });
+    const openComplaints = await Complaint.count({ where: { status: 'open' } });
+    const totalNotices = await Notice.count();
+
+    res.json({
+      success: true,
+      data: {
+        totalStudents,
+        totalAdmins,
+        pendingLeaves,
+        approvedLeaves,
+        openComplaints,
+        totalNotices
+      }
+    });
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// ===== STUDENT DASHBOARD =====
+app.get('/api/student/dashboard/:student_id', async (req, res) => {
+  try {
+    const { student_id } = req.params;
+
+    // Get student info
+    const student = await Student.findByPk(student_id);
+    if (!student) {
+      return res.json({ success: false, message: 'Student not found' });
+    }
+
+    // Get counts
+    const totalLeaves = await Leave.count({ where: { student_id } });
+    const pendingLeaves = await Leave.count({ where: { student_id, status: 'pending' } });
+    const totalComplaints = await Complaint.count({ where: { student_id } });
+    const openComplaints = await Complaint.count({ where: { student_id, status: 'open' } });
+
+    // Get recent notices
+    const notices = await Notice.findAll({
+      limit: 5,
+      order: [['created_at', 'DESC']]
+    });
+
+    res.json({
+      success: true,
+      data: {
+        student: {
+          id: student.id,
+          name: student.name,
+          email: student.email,
+          room_number: student.room_number
+        },
+        stats: {
+          totalLeaves,
+          pendingLeaves,
+          totalComplaints,
+          openComplaints
+        },
+        recentNotices: notices
+      }
     });
   } catch (error) {
     res.json({ success: false, error: error.message });
