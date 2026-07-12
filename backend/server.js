@@ -1,13 +1,24 @@
-// backend/server.js
 const express = require('express');
+const cors = require('cors');
+const app = express();
+
+app.use(cors());
+app.use(express.json());
 const bcryptjs = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { sequelize, Student, Admin, Leave, Complaint, Notice } = require('./models');
 require('dotenv').config();
 
-const app = express();
-app.use(express.json());
+//const app = express();
 
+// CORS first
+app.use(cors({
+  origin: 'http://localhost:3000',
+  credentials: true
+}));
+
+// Then JSON parser
+app.use(express.json());
 // Test route
 app.get('/', (req, res) => {
   res.json({ message: 'Server running!' });
