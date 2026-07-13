@@ -10,6 +10,9 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminStudentsPage from './pages/AdminStudentsPage';
 import AdminLeavesPage from './pages/AdminLeavesPage';
 import AdminComplaintsPage from './pages/AdminComplaintsPage';
+import StudentNoticesPage from './pages/StudentNoticesPage';
+import StudentProfilePage from './pages/StudentProfilePage';
+import AdminNoticesPage from './pages/AdminNoticesPage';
 
 function App() {
   return (
@@ -55,6 +58,21 @@ function App() {
         <Route path="/admin/complaints" element={
           <ProtectedRoute>
             <AdminComplaintsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/student/notices" element={
+          <ProtectedRoute>
+            <StudentNoticesPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/student/profile" element={
+          <ProtectedRoute>
+            <StudentProfilePage />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/notices" element={
+          <ProtectedRoute>
+            <AdminNoticesPage />
           </ProtectedRoute>
         } />
       </Routes>
