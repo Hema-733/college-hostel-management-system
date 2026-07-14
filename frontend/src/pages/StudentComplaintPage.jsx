@@ -148,32 +148,88 @@ export default function StudentComplaintPage() {
           <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Your Complaints</h2>
 
           {complaints.length > 0 ? (
-            <div>
-              {complaints.map((complaint) => (
-                <div key={complaint.id} style={{ padding: '1rem', borderBottom: '1px solid #e5e7eb', marginBottom: '1rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                    <div>
-                      <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>{complaint.title}</h3>
-                      <p style={{ color: '#6b7280', marginBottom: '0.5rem' }}>{complaint.description}</p>
-                      <p style={{ fontSize: '12px', color: '#9ca3af' }}>{new Date(complaint.created_at).toLocaleDateString()}</p>
-                    </div>
-                    <span style={{
-                      padding: '0.25rem 0.75rem',
-                      borderRadius: '20px',
-                      fontSize: '14px',
-                      fontWeight: '600',
-                      backgroundColor: complaint.status === 'open' ? '#fef3c7' : complaint.status === 'in_progress' ? '#dbeafe' : '#dcfce7',
-                      color: complaint.status === 'open' ? '#92400e' : complaint.status === 'in_progress' ? '#0c4a6e' : '#166534'
-                    }}>
-                      {complaint.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p style={{ color: '#6b7280' }}>No complaints yet</p>
-          )}
+  <div>
+    {complaints.map((complaint) => (
+      <div
+        key={complaint.id}
+        style={{
+          padding: '1rem',
+          borderBottom: '1px solid #e5e7eb',
+          marginBottom: '1rem'
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'start'
+          }}
+        >
+          <div>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
+              {complaint.title}
+            </h3>
+            <p style={{ color: '#6b7280', marginBottom: '0.5rem' }}>
+              {complaint.description}
+            </p>
+            <p style={{ fontSize: '12px', color: '#9ca3af' }}>
+              {new Date(complaint.created_at).toLocaleDateString()}
+            </p>
+          </div>
+
+          <span
+            style={{
+              padding: '0.25rem 0.75rem',
+              borderRadius: '20px',
+              fontSize: '14px',
+              fontWeight: '600',
+              backgroundColor:
+                complaint.status === 'open'
+                  ? '#fef3c7'
+                  : complaint.status === 'in_progress'
+                  ? '#dbeafe'
+                  : '#dcfce7',
+              color:
+                complaint.status === 'open'
+                  ? '#92400e'
+                  : complaint.status === 'in_progress'
+                  ? '#0c4a6e'
+                  : '#166534'
+            }}
+          >
+            {complaint.status}
+          </span>
+        </div>
+      </div>
+    ))}
+  </div>
+) : (
+  <div
+    style={{
+      backgroundColor: '#f3f4f6',
+      padding: '2rem',
+      borderRadius: '8px',
+      textAlign: 'center'
+    }}
+  >
+    <div style={{ fontSize: '48px', marginBottom: '1rem' }}>📝</div>
+    <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
+      No Complaints Yet
+    </h3>
+    <p style={{ color: '#6b7280' }}>
+      You haven't filed any complaints yet.
+    </p>
+    <p
+      style={{
+        color: '#9ca3af',
+        fontSize: '14px',
+        marginTop: '0.5rem'
+      }}
+    >
+      If you have any issues, file a complaint above!
+    </p>
+  </div>
+)}
         </div>
       </div>
     </div>

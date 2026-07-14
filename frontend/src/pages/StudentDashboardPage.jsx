@@ -34,8 +34,19 @@ export default function StudentDashboardPage() {
     navigate('/login');
   };
 
+  import LoadingSpinner from '../components/LoadingSpinner';
+
+// ... then in the component:
+
   if (loading) {
-    return <div style={{ textAlign: 'center', padding: '2rem' }}>Loading...</div>;
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+          <h1 style={{ fontSize: '28px', marginBottom: '2rem', fontWeight: 'bold' }}>Leave Requests</h1>
+          <LoadingSpinner />
+        </div>
+      </div>
+    );
   }
 
   return (

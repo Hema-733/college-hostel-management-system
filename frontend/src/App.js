@@ -13,9 +13,12 @@ import AdminComplaintsPage from './pages/AdminComplaintsPage';
 import StudentNoticesPage from './pages/StudentNoticesPage';
 import StudentProfilePage from './pages/StudentProfilePage';
 import AdminNoticesPage from './pages/AdminNoticesPage';
+import ErrorBoundary from './components/ErrorBoundary';
+
 
 function App() {
   return (
+    <ErrorBoundary>
     <Router>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
@@ -77,6 +80,7 @@ function App() {
         } />
       </Routes>
     </Router>
+  </ErrorBoundary>
   );
 }
 

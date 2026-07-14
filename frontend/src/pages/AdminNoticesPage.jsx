@@ -218,8 +218,18 @@ export default function AdminNoticesPage() {
               </div>
             ))
           ) : (
-            <div style={{ backgroundColor: 'white', padding: '2rem', textAlign: 'center', color: '#6b7280', borderRadius: '8px' }}>
-              No notices yet
+           <div style={{
+              backgroundColor: 'white',
+              padding: '2rem',
+              borderRadius: '8px',
+              textAlign: 'center'
+            }}>
+              <div style={{ fontSize: '48px', marginBottom: '1rem' }}>📢</div>
+              <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: '#1f2937' }}>No Notices Yet</h3>
+              <p style={{ color: '#6b7280' }}>No notices have been posted.</p>
+              <p style={{ color: '#9ca3af', fontSize: '14px', marginTop: '0.5rem' }}>
+                Click "Post New Notice" to create one!
+              </p>
             </div>
           )}
         </div>

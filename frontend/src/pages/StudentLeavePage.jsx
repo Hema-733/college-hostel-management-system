@@ -37,13 +37,21 @@ export default function StudentLeavePage() {
       [e.target.name]: e.target.value
     });
   };
-
+  const [error, setError] = useState('');
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage('');
+    setError('');
 
     try {
+      // Validate dates
+      if (new Date(formData.end_date) <= new Date(formData.start_date)) {
+        setError('End date must be after start date');
+        setLoading(false);
+        return;
+      }
+
       const response = await API.post('/student/leave', {
         student_id: studentId,
         ...formData
@@ -54,10 +62,14 @@ export default function StudentLeavePage() {
         setFormData({ start_date: '', end_date: '', reason: '' });
         fetchLeaves();
       } else {
-        setMessage(response.data.message);
+        setError(response.data.message || 'Failed to apply for leave');
       }
     } catch (error) {
-      setMessage('Error applying leave');
+      if (error.response?.status === 401) {
+        setError('Session expired. Please login again.');
+      } else {
+        setError('Error applying leave. Please try again.');
+      }
       console.error(error);
     } finally {
       setLoading(false);
@@ -89,10 +101,10 @@ export default function StudentLeavePage() {
         <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem' }}>
           <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Apply for Leave</h2>
 
-          {message && (
+          {error && (
             <div style={{
-              backgroundColor: message.includes('Error') ? '#fee2e2' : '#dcfce7',
-              color: message.includes('Error') ? '#991b1b' : '#166534',
+              backgroundColor: '#fee2e2',
+              color: '#991b1b',
               padding: '1rem',
               borderRadius: '4px',
               marginBottom: '1rem'
@@ -159,38 +171,83 @@ export default function StudentLeavePage() {
         <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px' }}>
           <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Your Leave Requests</h2>
           {leaves.length === 0 ? (
-            <p>No leave requests found</p>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
-                  <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>Start Date</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>End Date</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>Reason</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leaves.map((leave) => (
-                  <tr key={leave.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                    <td style={{ padding: '0.75rem' }}>{leave.start_date}</td>
-                    <td style={{ padding: '0.75rem' }}>{leave.end_date}</td>
-                    <td style={{ padding: '0.75rem' }}>{leave.reason}</td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <span style={{
-                        padding: '0.25rem 0.75rem',
-                        borderRadius: '4px',
-                        backgroundColor: leave.status === 'approved' ? '#dcfce7' : leave.status === 'rejected' ? '#fee2e2' : '#fef3c7',
-                        color: leave.status === 'approved' ? '#166534' : leave.status === 'rejected' ? '#991b1b' : '#92400e'
-                      }}>
-                        {leave.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+  <div
+    style={{
+      backgroundColor: '#f3f4f6',
+      padding: '2rem',
+      borderRadius: '8px',
+      textAlign: 'center'
+    }}
+  >
+    <div style={{ fontSize: '48px', marginBottom: '1rem' }}>✈️</div>
+    <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
+      No Leaves Yet
+    </h3>
+    <p style={{ color: '#6b7280' }}>
+      You haven't applied for any leaves yet.
+    </p>
+    <p
+      style={{
+        color: '#9ca3af',
+        fontSize: '14px',
+        marginTop: '0.5rem'
+      }}
+    >
+      Apply for a leave using the form above!
+    </p>
+  </div>
+) : (
+  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+    <thead>
+      <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
+        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
+          Start Date
+        </th>
+        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
+          End Date
+        </th>
+        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
+          Reason
+        </th>
+        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
+          Status
+        </th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {leaves.map((leave) => (
+        <tr key={leave.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
+          <td style={{ padding: '0.75rem' }}>{leave.start_date}</td>
+          <td style={{ padding: '0.75rem' }}>{leave.end_date}</td>
+          <td style={{ padding: '0.75rem' }}>{leave.reason}</td>
+          <td style={{ padding: '0.75rem' }}>
+            <span
+              style={{
+                padding: '0.25rem 0.75rem',
+                borderRadius: '4px',
+                backgroundColor:
+                  leave.status === 'approved'
+                    ? '#dcfce7'
+                    : leave.status === 'rejected'
+                    ? '#fee2e2'
+                    : '#fef3c7',
+                color:
+                  leave.status === 'approved'
+                    ? '#166534'
+                    : leave.status === 'rejected'
+                    ? '#991b1b'
+                    : '#92400e'
+              }}
+            >
+              {leave.status}
+            </span>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
         </div>
       </div>
     </div>
