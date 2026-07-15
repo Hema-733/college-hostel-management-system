@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function StudentDashboardPage() {
   const [dashboard, setDashboard] = useState(null);
@@ -34,7 +35,7 @@ export default function StudentDashboardPage() {
     navigate('/login');
   };
 
-  import LoadingSpinner from '../components/LoadingSpinner';
+ // import LoadingSpinner from '../components/LoadingSpinner';
 
 // ... then in the component:
 

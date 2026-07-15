@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import { sendNotification } from '../services/notificationService';
 
 export default function StudentLeavePage() {
   const [leaves, setLeaves] = useState([]);
@@ -57,11 +58,22 @@ export default function StudentLeavePage() {
         ...formData
       });
 
-      if (response.data.success) {
-        setMessage('Leave applied successfully!');
-        setFormData({ start_date: '', end_date: '', reason: '' });
-        fetchLeaves();
-      } else {
+     if (response.data.success) {
+  setMessage('Leave applied successfully!');
+
+  sendNotification('leaveApplied', {
+    startDate: formData.start_date,
+    endDate: formData.end_date
+  });
+
+  setFormData({
+    start_date: '',
+    end_date: '',
+    reason: ''
+  });
+
+  fetchLeaves();
+}else {
         setError(response.data.message || 'Failed to apply for leave');
       }
     } catch (error) {
@@ -102,16 +114,19 @@ export default function StudentLeavePage() {
           <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Apply for Leave</h2>
 
           {error && (
-            <div style={{
-              backgroundColor: '#fee2e2',
-              color: '#991b1b',
-              padding: '1rem',
-              borderRadius: '4px',
-              marginBottom: '1rem'
-            }}>
-              {message}
-            </div>
-          )}
+  <div
+    style={{
+      backgroundColor: '#fee2e2',
+      color: '#991b1b',
+      padding: '1rem',
+      borderRadius: '4px',
+      marginBottom: '1rem',
+      borderLeft: '4px solid #ef4444'
+    }}
+  >
+    <strong>Error:</strong> {error}
+  </div>
+)}
 
           <form onSubmit={handleSubmit}>
             <div style={{ marginBottom: '1rem' }}>

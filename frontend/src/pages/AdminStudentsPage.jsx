@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { exportToCSV } from '../services/exportService';
 
 export default function AdminStudentsPage() {
   const [students, setStudents] = useState([]);
@@ -28,6 +29,8 @@ export default function AdminStudentsPage() {
       setLoading(false);
     }
   };
+
+  
 
   // Search filter
   const filteredStudents = students.filter(student =>
@@ -94,6 +97,35 @@ export default function AdminStudentsPage() {
               fontSize: '14px'
             }}
           />
+        </div>
+
+        {/* Export Button */}
+        <div style={{ marginBottom: '2rem', display: 'flex', gap: '1rem' }}>
+          <button
+            onClick={() => {
+              const exportData = students.map(s => ({
+                'ID': s.id,
+                'Name': s.name,
+                'Email': s.email,
+                'Enrollment No': s.enrollment_no || 'N/A',
+                'Phone': s.phone || 'N/A',
+                'Room': s.room_number || 'Not Assigned',
+                'Status': s.is_active ? 'Active' : 'Inactive'
+              }));
+              exportToCSV(exportData, 'students-export.csv');
+            }}
+            style={{
+              padding: '0.75rem 1.5rem',
+              backgroundColor: '#10b981',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: '600'
+            }}
+          >
+            📥 Export to CSV
+          </button>
         </div>
 
         {/* Students Table */}

@@ -2,12 +2,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import StatChart from '../components/StatChart';
+
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
+  const [dateFilter, setDateFilter] = useState('all');
 
   useEffect(() => {
     fetchDashboard();
@@ -155,6 +158,25 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+      {/* Date Filter */}
+        <div style={{ marginBottom: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <label style={{ fontWeight: '500', color: '#1f2937' }}>Filter by date:</label>
+          <select
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            style={{
+              padding: '0.5rem',
+              border: '1px solid #d1d5db',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+          </select>
+        </div>
     </div>
   );
 }

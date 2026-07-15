@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function AdminComplaintsPage() {
   const [complaints, setComplaints] = useState([]);
@@ -41,7 +42,7 @@ export default function AdminComplaintsPage() {
 
   const filteredComplaints = complaints.filter(c => c.status === selectedStatus);
 
-  import LoadingSpinner from '../components/LoadingSpinner';
+  
 
 // ... then in the component:
 

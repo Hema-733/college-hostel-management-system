@@ -2,11 +2,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { exportToCSV } from '../services/exportService';
+import { sendNotification } from '../services/notificationService';  // ADD THIS
 
 export default function AdminLeavesPage() {
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedStatus, setSelectedStatus] = useState('open');
+  const [dateFilter, setDateFilter] = useState('all');  // ADD THIS
   const [filter, setFilter] = useState('pending');
+
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -30,6 +37,11 @@ export default function AdminLeavesPage() {
     try {
       const response = await API.put(`/admin/leave/${leaveId}/approve`);
       if (response.data.success) {
+        const leave = response.data.data;
+        sendNotification('leaveApproved', {
+          startDate: new Date(leave.start_date).toLocaleDateString(),
+          endDate: new Date(leave.end_date).toLocaleDateString()
+        });
         fetchLeaves();
         alert('Leave approved!');
       }
@@ -38,6 +50,19 @@ export default function AdminLeavesPage() {
       console.error(error);
     }
   };
+
+  /*const handleApprove = async (leaveId) => {
+    try {
+      const response = await API.put(`/admin/leave/${leaveId}/approve`);
+      if (response.data.success) {
+        fetchLeaves();
+        alert('Leave approved!');
+      }
+    } catch (error) {
+      alert('Error approving leave');
+      console.error(error);
+    }
+  };*/
 
   const handleReject = async (leaveId) => {
     try {
@@ -52,12 +77,33 @@ export default function AdminLeavesPage() {
     }
   };
 
+  const filterByDate = (leaves) => {
+    const today = new Date();
+    return leaves.filter(leave => {
+      const startDate = new Date(leave.start_date);
+      
+      switch(dateFilter) {
+        case 'today':
+          return startDate.toDateString() === today.toDateString();
+        case 'week':
+          const weekAgo = new Date(today.setDate(today.getDate() - 7));
+          return startDate >= weekAgo && startDate <= new Date();
+        case 'month':
+          return startDate.getMonth() === new Date().getMonth();
+        default:
+          return true;
+      }
+    });
+  };
+
+  
+
   const filteredLeaves = leaves.filter(leave => {
     if (filter === 'all') return true;
     return leave.status === filter;
   });
 
-  import LoadingSpinner from '../components/LoadingSpinner';
+ 
 
 // ... then in the component:
 
@@ -146,6 +192,29 @@ export default function AdminLeavesPage() {
             }}
           >
             Rejected
+          </button>
+          <button
+            onClick={() => {
+              const exportData = filteredLeaves.map(l => ({
+                'ID': l.id,
+                'Student ID': l.student_id,
+                'From': new Date(l.start_date).toLocaleDateString(),
+                'To': new Date(l.end_date).toLocaleDateString(),
+                'Reason': l.reason || 'N/A',
+                'Status': l.status
+              }));
+              exportToCSV(exportData, 'leaves-export.csv');
+            }}
+            style={{
+              padding: '0.5rem 1rem',
+              backgroundColor: '#8b5cf6',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+          >
+            📥 Export CSV
           </button>
         </div>
 
