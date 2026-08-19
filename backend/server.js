@@ -169,26 +169,35 @@ app.post('/api/auth/login-admin', async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    console.log('Admin login attempt:', email);
+
+    // Validate
     if (!email || !password) {
       return res.json({ success: false, message: 'Email and password required' });
     }
 
     // Find admin
     const admin = await Admin.findOne({ where: { email } });
+    
+    console.log('Admin found:', admin ? 'Yes' : 'No');
+
     if (!admin) {
       return res.json({ success: false, message: 'Invalid email or password' });
     }
 
     // Check password
-    const isPasswordValid = await bcryptjs.compare(password, admin.password);
-    if (!isPasswordValid) {
+    const passwordMatch = await bcryptjs.compare(password, admin.password);
+    
+    console.log('Password match:', passwordMatch);
+
+    if (!passwordMatch) {
       return res.json({ success: false, message: 'Invalid email or password' });
     }
 
     // Create JWT token
     const token = jwt.sign(
       { id: admin.id, email: admin.email, role: 'admin' },
-      process.env.JWT_SECRET || 'secret',
+      process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
 
@@ -196,9 +205,14 @@ app.post('/api/auth/login-admin', async (req, res) => {
       success: true,
       message: 'Login successful!',
       token,
-      admin: { id: admin.id, email: admin.email, name: admin.name }
+      admin: {
+        id: admin.id,
+        name: admin.name,
+        email: admin.email
+      }
     });
   } catch (error) {
+    console.error('Admin login error:', error);
     res.json({ success: false, error: error.message });
   }
 });
@@ -620,7 +634,54 @@ app.get('/api/admin/dashboard', async (req, res) => {
     res.json({ success: false, error: error.message });
   }
 });
+// ===== TEMPORARY: CREATE ADMIN (DELETE AFTER USE) =====
+app.post('/api/create-admin-temp', async (req, res) => {
+  try {
+    const { email, password, name, phone } = req.body;
 
+    console.log('Received data:', { email, password, name, phone });
+
+    // Validate
+    if (!email || !password || !name) {
+      return res.json({ success: false, error: 'Email, password, and name required' });
+    }
+
+    // Check if email exists
+    const existingAdmin = await Admin.findOne({ where: { email } });
+    if (existingAdmin) {
+      return res.json({ success: false, error: 'Email already exists' });
+    }
+
+    // Hash password
+    const hashedPassword = await bcryptjs.hash(password, 10);
+
+    console.log('Creating admin with:', { email, name, phone });
+
+    // Create admin
+    const admin = await Admin.create({
+      email,
+      password: hashedPassword,
+      name,
+      phone: phone || null,
+      is_active: true
+    });
+
+    console.log('Admin created:', admin.id);
+
+    res.json({
+      success: true,
+      message: 'Admin created!',
+      admin: {
+        id: admin.id,
+        email: admin.email,
+        name: admin.name
+      }
+    });
+  } catch (error) {
+    console.error('Error creating admin:', error);
+    res.json({ success: false, error: error.message || 'Failed to create admin' });
+  }
+});
 // ===== STUDENT DASHBOARD =====
 app.get('/api/student/dashboard/:student_id', async (req, res) => {
   try {
