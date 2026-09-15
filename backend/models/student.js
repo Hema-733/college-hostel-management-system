@@ -9,27 +9,27 @@ module.exports = (sequelize) => {
       autoIncrement: true
     },
     email: {
-      type: DataTypes.STRING,
+      type: DataTypes.STRING(100),
       unique: true,
       allowNull: false
     },
     password: {
-      type: DataTypes.STRING,
+      type: DataTypes.STRING(255),
       allowNull: false
     },
     name: {
-      type: DataTypes.STRING,
+      type: DataTypes.STRING(100),
       allowNull: false
     },
     enrollment_no: {
-      type: DataTypes.STRING,
+      type: DataTypes.STRING(20),
       unique: true
     },
     phone: {
-      type: DataTypes.STRING
+      type: DataTypes.STRING(15)
     },
     room_number: {
-      type: DataTypes.STRING
+      type: DataTypes.STRING(10)
     },
     is_active: {
       type: DataTypes.BOOLEAN,
