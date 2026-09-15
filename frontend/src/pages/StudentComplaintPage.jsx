@@ -1,23 +1,27 @@
 // frontend/src/pages/StudentComplaintPage.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import API from '../services/api';
+import { analyzeComplaint } from '../services/aiService';
+import Navbar from '../components/Navbar';
+import AIInsightCard from '../components/AIInsightCard';
 
 export default function StudentComplaintPage() {
   const [complaints, setComplaints] = useState([]);
-  const [formData, setFormData] = useState({
-    title: '',
-    description: ''
-  });
+  const [formData, setFormData] = useState({ title: '', description: '' });
   const [loading, setLoading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aiPreview, setAiPreview] = useState(null);
   const [message, setMessage] = useState('');
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user'));
+  const [messageType, setMessageType] = useState('success');
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
   const studentId = user?.id;
 
   useEffect(() => {
-    fetchComplaints();
-  }, []);
+    if (studentId) {
+      fetchComplaints();
+    }
+  }, [studentId]);
 
   const fetchComplaints = async () => {
     try {
@@ -26,7 +30,7 @@ export default function StudentComplaintPage() {
         setComplaints(response.data.data);
       }
     } catch (error) {
-      console.error(error);
+      console.error('Failed to fetch complaints:', error);
     }
   };
 
@@ -35,6 +39,30 @@ export default function StudentComplaintPage() {
       ...formData,
       [e.target.name]: e.target.value
     });
+  };
+
+  const handleAIAnalyze = async () => {
+    if (!formData.title) {
+      setMessage('Please enter at least a title for AI analysis');
+      setMessageType('error');
+      return;
+    }
+
+    setAnalyzing(true);
+    setMessage('');
+    try {
+      const res = await analyzeComplaint(formData.title, formData.description);
+      if (res.success && res.data) {
+        setAiPreview(res.data);
+      } else {
+        setMessage('AI analysis failed. You can still submit your complaint.');
+        setMessageType('error');
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setAnalyzing(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -49,189 +77,190 @@ export default function StudentComplaintPage() {
       });
 
       if (response.data.success) {
-        setMessage('Complaint filed successfully!');
+        setMessage('Complaint filed successfully! AI ticket assigned for review.');
+        setMessageType('success');
         setFormData({ title: '', description: '' });
+        setAiPreview(null);
         fetchComplaints();
       } else {
-        setMessage(response.data.message);
+        setMessage(response.data.message || 'Error submitting complaint');
+        setMessageType('error');
       }
     } catch (error) {
-      setMessage('Error filing complaint');
+      setMessage('Network error filing complaint');
+      setMessageType('error');
       console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
+  const getStatusBadge = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'resolved':
+        return <span className="badge badge-resolved">✓ Resolved</span>;
+      case 'in_progress':
+      case 'investigating':
+        return <span className="badge badge-medium">⏳ In Progress</span>;
+      default:
+        return <span className="badge badge-open">● Open</span>;
+    }
+  };
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
-      <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-        {/* Header */}
-        <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold' }}>Complaints</h1>
-          <button
-            onClick={() => navigate('/student/dashboard')}
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#6b7280',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-          >
-            Back to Dashboard
-          </button>
-        </div>
+    <div className="app-container">
+      <Navbar />
 
-        {/* File Complaint Form */}
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem' }}>
-          <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>File a Complaint</h2>
-
-          {message && (
-            <div style={{
-              backgroundColor: message.includes('Error') ? '#fee2e2' : '#dcfce7',
-              color: message.includes('Error') ? '#991b1b' : '#166534',
-              padding: '1rem',
-              borderRadius: '4px',
-              marginBottom: '1rem'
-            }}>
-              {message}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Title:</label>
-              <input
-                type="text"
-                name="title"
-                value={formData.title}
-                onChange={handleChange}
-                placeholder="Brief title of complaint"
-                style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px' }}
-                required
-              />
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Description:</label>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                placeholder="Describe your complaint in detail"
-                style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', minHeight: '120px' }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: loading ? '#9ca3af' : '#ef4444',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: loading ? 'not-allowed' : 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              {loading ? 'Filing...' : 'File Complaint'}
-            </button>
-          </form>
-        </div>
-
-        {/* Complaints List */}
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px' }}>
-          <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Your Complaints</h2>
-
-          {complaints.length > 0 ? (
-  <div>
-    {complaints.map((complaint) => (
-      <div
-        key={complaint.id}
-        style={{
-          padding: '1rem',
-          borderBottom: '1px solid #e5e7eb',
-          marginBottom: '1rem'
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'start'
-          }}
-        >
+      <main className="main-content">
+        {/* Page Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <div>
-            <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
-              {complaint.title}
-            </h3>
-            <p style={{ color: '#6b7280', marginBottom: '0.5rem' }}>
-              {complaint.description}
-            </p>
-            <p style={{ fontSize: '12px', color: '#9ca3af' }}>
-              {new Date(complaint.created_at).toLocaleDateString()}
+            <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Complaints & Maintenance</h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Report facility issues with automated AI categorization and triage
             </p>
           </div>
+        </div>
 
-          <span
+        {/* Message Banner */}
+        {message && (
+          <div
             style={{
-              padding: '0.25rem 0.75rem',
-              borderRadius: '20px',
-              fontSize: '14px',
-              fontWeight: '600',
-              backgroundColor:
-                complaint.status === 'open'
-                  ? '#fef3c7'
-                  : complaint.status === 'in_progress'
-                  ? '#dbeafe'
-                  : '#dcfce7',
-              color:
-                complaint.status === 'open'
-                  ? '#92400e'
-                  : complaint.status === 'in_progress'
-                  ? '#0c4a6e'
-                  : '#166534'
+              padding: '0.85rem 1.25rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.5rem',
+              backgroundColor: messageType === 'error' ? 'var(--danger-bg)' : 'var(--success-bg)',
+              color: messageType === 'error' ? 'var(--danger)' : 'var(--success)',
+              border: `1px solid ${messageType === 'error' ? '#fecaca' : '#a7f3d0'}`,
+              fontWeight: '500',
+              fontSize: '0.9rem'
             }}
           >
-            {complaint.status}
-          </span>
+            {message}
+          </div>
+        )}
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '2rem', marginBottom: '2.5rem' }}>
+          {/* Complaint Form */}
+          <div className="card" style={{ padding: '1.75rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.25rem' }}>
+              File a New Complaint
+            </h2>
+
+            <form onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label className="form-label">Issue Title</label>
+                <input
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  placeholder="e.g., Washroom pipe leaking, Fan regulator broken"
+                  className="form-input"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Detailed Description</label>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  rows={4}
+                  placeholder="Describe location (e.g. Room 101), severity, and when the issue started..."
+                  className="form-textarea"
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
+                <button
+                  type="button"
+                  onClick={handleAIAnalyze}
+                  disabled={analyzing || !formData.title}
+                  className="btn btn-ai"
+                  style={{ flex: 1 }}
+                >
+                  {analyzing ? '✦ Analyzing...' : '✦ Analyze with AI'}
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                >
+                  {loading ? 'Submitting...' : 'Submit Ticket'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* AI Preview Section */}
+          <div>
+            {aiPreview ? (
+              <AIInsightCard
+                title="AI Pre-Triage Prediction"
+                category={aiPreview.category}
+                priority={aiPreview.priority}
+                solution={aiPreview.solution}
+                confidence={aiPreview.confidence_score}
+                estimatedTime={aiPreview.estimated_resolution_time}
+                description="Our AI has pre-categorized your issue to route it directly to the designated maintenance technician."
+              />
+            ) : (
+              <div className="card" style={{ padding: '2rem', textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>🤖</div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.5rem' }}>
+                  Smart AI Facility Triage
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', maxWidth: '300px' }}>
+                  Type your complaint and click <strong>✦ Analyze with AI</strong> to predict ticket priority, technician assignment, and expected turnaround!
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    ))}
-  </div>
-) : (
-  <div
-    style={{
-      backgroundColor: '#f3f4f6',
-      padding: '2rem',
-      borderRadius: '8px',
-      textAlign: 'center'
-    }}
-  >
-    <div style={{ fontSize: '48px', marginBottom: '1rem' }}>📝</div>
-    <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
-      No Complaints Yet
-    </h3>
-    <p style={{ color: '#6b7280' }}>
-      You haven't filed any complaints yet.
-    </p>
-    <p
-      style={{
-        color: '#9ca3af',
-        fontSize: '14px',
-        marginTop: '0.5rem'
-      }}
-    >
-      If you have any issues, file a complaint above!
-    </p>
-  </div>
-)}
+
+        {/* Complaints History Table */}
+        <div className="card" style={{ padding: '1.75rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.25rem' }}>
+            My Filed Complaints ({complaints.length})
+          </h2>
+
+          {complaints.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
+              No complaints filed yet. Everything running smoothly!
+            </div>
+          ) : (
+            <div className="table-container">
+              <table className="modern-table">
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {complaints.map((c) => (
+                    <tr key={c.id}>
+                      <td style={{ fontWeight: '600', color: 'var(--primary)' }}>#{c.id}</td>
+                      <td style={{ fontWeight: '600' }}>{c.title}</td>
+                      <td style={{ maxWidth: '320px', color: 'var(--text-muted)' }}>{c.description}</td>
+                      <td>{getStatusBadge(c.status)}</td>
+                      <td>{new Date(c.created_at || Date.now()).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

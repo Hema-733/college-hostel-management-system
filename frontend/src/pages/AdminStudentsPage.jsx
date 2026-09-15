@@ -1,17 +1,16 @@
 // frontend/src/pages/AdminStudentsPage.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import API from '../services/api';
+import Navbar from '../components/Navbar';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { exportToCSV } from '../services/exportService';
 
 export default function AdminStudentsPage() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
-  const navigate = useNavigate();
+  const itemsPerPage = 10;
 
   useEffect(() => {
     fetchStudents();
@@ -19,205 +18,180 @@ export default function AdminStudentsPage() {
 
   const fetchStudents = async () => {
     try {
-      const response = await API.get('/admin/students');
-      if (response.data.success) {
-        setStudents(response.data.data);
+      const res = await API.get('/admin/students');
+      if (res.data.success) {
+        setStudents(res.data.data);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error('Error fetching students:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  
+  const handleDeactivate = async (studentId) => {
+    if (!window.confirm('Are you sure you want to deactivate this student account?')) return;
+    try {
+      const res = await API.put(`/admin/students/${studentId}/deactivate`);
+      if (res.data.success) {
+        fetchStudents();
+      }
+    } catch (err) {
+      alert('Error deactivating student');
+    }
+  };
 
-  // Search filter
-  const filteredStudents = students.filter(student =>
-    student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleExport = () => {
+    const data = students.map(s => ({
+      ID: s.id,
+      Name: s.name,
+      Email: s.email,
+      EnrollmentNo: s.enrollment_no,
+      RoomNumber: s.room_number,
+      Phone: s.phone,
+      Status: s.is_active ? 'Active' : 'Inactive'
+    }));
+    exportToCSV(data, `hostel_residents_${new Date().toISOString().slice(0, 10)}.csv`);
+  };
 
-  // Pagination logic
-  const totalPages = Math.ceil(filteredStudents.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedStudents = filteredStudents.slice(startIndex, startIndex + itemsPerPage);
-
-  
-
-// ... then in the component:
-
-  if (loading) {
+  const filteredStudents = students.filter(s => {
+    const q = search.toLowerCase();
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h1 style={{ fontSize: '28px', marginBottom: '2rem', fontWeight: 'bold' }}>Leave Requests</h1>
-          <LoadingSpinner />
-        </div>
-      </div>
+      s.name?.toLowerCase().includes(q) ||
+      s.email?.toLowerCase().includes(q) ||
+      s.enrollment_no?.toLowerCase().includes(q) ||
+      s.room_number?.toLowerCase().includes(q)
     );
-  }
+  });
+
+  const totalPages = Math.ceil(filteredStudents.length / itemsPerPage) || 1;
+  const paginatedStudents = filteredStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        {/* Header */}
-        <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold' }}>Manage Students</h1>
-          <button
-            onClick={() => navigate('/admin/dashboard')}
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#6b7280',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-          >
-            Back to Dashboard
-          </button>
+    <div className="app-container">
+      <Navbar />
+
+      <main className="main-content">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+          <div>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Residents Roster</h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Directory of assigned student residents, room assignments, and status
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <button onClick={handleExport} className="btn btn-secondary">
+              📥 Export CSV
+            </button>
+          </div>
         </div>
 
-        {/* Search */}
-        <div style={{ marginBottom: '2rem' }}>
-          <input
-            type="text"
-            placeholder="Search by name or email..."
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1); // Reset to first page on search
-            }}
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: '14px'
-            }}
-          />
+        {/* Search & Actions Bar */}
+        <div className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+              placeholder="🔍 Search by name, email, room number, or enrollment..."
+              className="form-input"
+              style={{ maxWidth: '400px' }}
+            />
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              Showing {filteredStudents.length} resident(s)
+            </span>
+          </div>
         </div>
 
-        {/* Export Button */}
-        <div style={{ marginBottom: '2rem', display: 'flex', gap: '1rem' }}>
-          <button
-            onClick={() => {
-              const exportData = students.map(s => ({
-                'ID': s.id,
-                'Name': s.name,
-                'Email': s.email,
-                'Enrollment No': s.enrollment_no || 'N/A',
-                'Phone': s.phone || 'N/A',
-                'Room': s.room_number || 'Not Assigned',
-                'Status': s.is_active ? 'Active' : 'Inactive'
-              }));
-              exportToCSV(exportData, 'students-export.csv');
-            }}
-            style={{
-              padding: '0.75rem 1.5rem',
-              backgroundColor: '#10b981',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: '600'
-            }}
-          >
-            📥 Export to CSV
-          </button>
-        </div>
-
-        {/* Students Table */}
-        <div style={{ backgroundColor: 'white', borderRadius: '8px', overflow: 'hidden' }}>
-          {paginatedStudents.length > 0 ? (
-            <>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr style={{ backgroundColor: '#f3f4f6', borderBottom: '2px solid #d1d5db' }}>
-                      <th style={{ padding: '1rem', textAlign: 'left' }}>Name</th>
-                      <th style={{ padding: '1rem', textAlign: 'left' }}>Email</th>
-                      <th style={{ padding: '1rem', textAlign: 'left' }}>Enrollment No</th>
-                      <th style={{ padding: '1rem', textAlign: 'left' }}>Room</th>
-                      <th style={{ padding: '1rem', textAlign: 'left' }}>Status</th>
+        {loading ? (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
+            <LoadingSpinner />
+          </div>
+        ) : (
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <div className="table-container">
+              <table className="modern-table">
+                <thead>
+                  <tr>
+                    <th>Resident</th>
+                    <th>Enrollment No.</th>
+                    <th>Room</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedStudents.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                        No resident students found.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedStudents.map((student) => (
-                      <tr key={student.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: '1rem' }}>{student.name}</td>
-                        <td style={{ padding: '1rem' }}>{student.email}</td>
-                        <td style={{ padding: '1rem' }}>{student.enrollment_no || 'N/A'}</td>
-                        <td style={{ padding: '1rem' }}>{student.room_number || 'Not Assigned'}</td>
-                        <td style={{ padding: '1rem' }}>
-                          <span style={{
-                            padding: '0.25rem 0.75rem',
-                            borderRadius: '20px',
-                            fontSize: '12px',
-                            fontWeight: '600',
-                            backgroundColor: student.is_active ? '#dcfce7' : '#fee2e2',
-                            color: student.is_active ? '#166534' : '#991b1b'
-                          }}>
-                            {student.is_active ? 'Active' : 'Inactive'}
+                  ) : (
+                    paginatedStudents.map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          <div style={{ fontWeight: '600' }}>{s.name}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{s.email}</div>
+                        </td>
+                        <td style={{ fontWeight: '500' }}>{s.enrollment_no || '—'}</td>
+                        <td>
+                          <span className="badge badge-ai" style={{ fontSize: '0.75rem' }}>
+                            Room {s.room_number || 'Unassigned'}
                           </span>
                         </td>
+                        <td style={{ fontSize: '0.85rem' }}>{s.phone || '—'}</td>
+                        <td>
+                          {s.is_active ? (
+                            <span className="badge badge-approved">Active</span>
+                          ) : (
+                            <span className="badge badge-rejected">Deactivated</span>
+                          )}
+                        </td>
+                        <td>
+                          {s.is_active && (
+                            <button
+                              onClick={() => handleDeactivate(s.id)}
+                              className="btn btn-danger btn-sm"
+                            >
+                              Deactivate
+                            </button>
+                          )}
+                        </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination Controls */}
-              <div style={{ padding: '1rem', backgroundColor: '#f9fafb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #e5e7eb' }}>
-                <div style={{ color: '#6b7280', fontSize: '14px' }}>
-                  Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredStudents.length)} of {filteredStudents.length} students
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button
-                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                    disabled={currentPage === 1}
-                    style={{
-                      padding: '0.5rem 1rem',
-                      backgroundColor: currentPage === 1 ? '#e5e7eb' : '#3b82f6',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                      fontWeight: '600'
-                    }}
-                  >
-                    ← Previous
-                  </button>
-                  <div style={{ padding: '0.5rem 1rem', backgroundColor: '#e5e7eb', borderRadius: '4px' }}>
-                    Page {currentPage} of {totalPages}
-                  </div>
-                  <button
-                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                    disabled={currentPage === totalPages}
-                    style={{
-                      padding: '0.5rem 1rem',
-                      backgroundColor: currentPage === totalPages ? '#e5e7eb' : '#3b82f6',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                      fontWeight: '600'
-                    }}
-                  >
-                    Next →
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>
-              <p style={{ fontSize: '16px' }}>No students found</p>
-              <p style={{ fontSize: '14px', marginTop: '0.5rem' }}>Try adjusting your search</p>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
-          )}
-        </div>
-      </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', marginTop: '1.5rem' }}>
+                <button
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Previous
+                </button>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
     </div>
   );
 }

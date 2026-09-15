@@ -1,8 +1,9 @@
 // frontend/src/pages/StudentLeavePage.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import { sendNotification } from '../services/notificationService';
+import { predictLeaveApproval } from '../services/aiService';
+import Navbar from '../components/Navbar';
+import AIInsightCard from '../components/AIInsightCard';
 
 export default function StudentLeavePage() {
   const [leaves, setLeaves] = useState([]);
@@ -12,23 +13,28 @@ export default function StudentLeavePage() {
     reason: ''
   });
   const [loading, setLoading] = useState(false);
+  const [predicting, setPredicting] = useState(false);
+  const [predictionResult, setPredictionResult] = useState(null);
   const [message, setMessage] = useState('');
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user'));
+  const [messageType, setMessageType] = useState('success');
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
   const studentId = user?.id;
 
   useEffect(() => {
-    fetchLeaves();
-  }, []);
+    if (studentId) {
+      fetchLeaves();
+    }
+  }, [studentId]);
 
   const fetchLeaves = async () => {
     try {
-      const response = await API.get(`/student/leaves/${studentId}`);
-      if (response.data.success) {
-        setLeaves(response.data.data);
+      const res = await API.get(`/student/leaves/${studentId}`);
+      if (res.data.success) {
+        setLeaves(res.data.data);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error('Error fetching leaves:', err);
     }
   };
 
@@ -38,233 +44,240 @@ export default function StudentLeavePage() {
       [e.target.name]: e.target.value
     });
   };
-  const [error, setError] = useState('');
+
+  const handlePredict = async () => {
+    if (!formData.start_date || !formData.end_date || !formData.reason) {
+      setMessage('Please fill in start date, end date, and reason before running AI prediction');
+      setMessageType('error');
+      return;
+    }
+
+    setPredicting(true);
+    setMessage('');
+    try {
+      const res = await predictLeaveApproval(studentId, formData.reason, {
+        start_date: formData.start_date,
+        end_date: formData.end_date
+      });
+
+      if (res.success && res.data) {
+        setPredictionResult(res.data);
+      } else {
+        setMessage('AI prediction unavailable right now');
+        setMessageType('error');
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setPredicting(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage('');
-    setError('');
 
     try {
-      // Validate dates
-      if (new Date(formData.end_date) <= new Date(formData.start_date)) {
-        setError('End date must be after start date');
-        setLoading(false);
-        return;
-      }
-
-      const response = await API.post('/student/leave', {
+      const res = await API.post('/student/leave', {
         student_id: studentId,
         ...formData
       });
 
-     if (response.data.success) {
-  setMessage('Leave applied successfully!');
-
-  sendNotification('leaveApplied', {
-    startDate: formData.start_date,
-    endDate: formData.end_date
-  });
-
-  setFormData({
-    start_date: '',
-    end_date: '',
-    reason: ''
-  });
-
-  fetchLeaves();
-}else {
-        setError(response.data.message || 'Failed to apply for leave');
-      }
-    } catch (error) {
-      if (error.response?.status === 401) {
-        setError('Session expired. Please login again.');
+      if (res.data.success) {
+        setMessage('Leave application submitted successfully! Pending warden approval.');
+        setMessageType('success');
+        setFormData({ start_date: '', end_date: '', reason: '' });
+        setPredictionResult(null);
+        fetchLeaves();
       } else {
-        setError('Error applying leave. Please try again.');
+        setMessage(res.data.message || 'Error submitting leave request');
+        setMessageType('error');
       }
-      console.error(error);
+    } catch (err) {
+      setMessage('Failed to submit leave request');
+      setMessageType('error');
     } finally {
       setLoading(false);
     }
   };
 
+  const getStatusBadge = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'approved':
+        return <span className="badge badge-approved">✓ Approved</span>;
+      case 'rejected':
+        return <span className="badge badge-rejected">✕ Rejected</span>;
+      default:
+        return <span className="badge badge-pending">⏳ Pending Review</span>;
+    }
+  };
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
-      <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-        {/* Header */}
-        <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold' }}>Leave Requests</h1>
-          <button
-            onClick={() => navigate('/student/dashboard')}
+    <div className="app-container">
+      <Navbar />
+
+      <main className="main-content">
+        <div style={{ marginBottom: '2rem' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Outpass & Leave Application</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            Apply for hostel leave with real-time AI approval probability and risk assessment
+          </p>
+        </div>
+
+        {message && (
+          <div
             style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#6b7280',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
+              padding: '0.85rem 1.25rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.5rem',
+              backgroundColor: messageType === 'error' ? 'var(--danger-bg)' : 'var(--success-bg)',
+              color: messageType === 'error' ? 'var(--danger)' : 'var(--success)',
+              border: `1px solid ${messageType === 'error' ? '#fecaca' : '#a7f3d0'}`,
+              fontWeight: '500',
+              fontSize: '0.9rem'
             }}
           >
-            Back to Dashboard
-          </button>
+            {message}
+          </div>
+        )}
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '2rem', marginBottom: '2.5rem' }}>
+          {/* Apply Form */}
+          <div className="card" style={{ padding: '1.75rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.25rem' }}>
+              Submit Outpass Request
+            </h2>
+
+            <form onSubmit={handleSubmit}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Departure Date</label>
+                  <input
+                    type="date"
+                    name="start_date"
+                    value={formData.start_date}
+                    onChange={handleChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Return Date</label>
+                  <input
+                    type="date"
+                    name="end_date"
+                    value={formData.end_date}
+                    onChange={handleChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Reason for Absence</label>
+                <textarea
+                  name="reason"
+                  rows={3}
+                  value={formData.reason}
+                  onChange={handleChange}
+                  placeholder="e.g. Family wedding in home city, Hackathon at MIT campus, Medical appointment..."
+                  className="form-textarea"
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
+                <button
+                  type="button"
+                  onClick={handlePredict}
+                  disabled={predicting || !formData.reason}
+                  className="btn btn-ai"
+                  style={{ flex: 1 }}
+                >
+                  {predicting ? '✦ Predicting...' : '✦ Predict Approval'}
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                >
+                  {loading ? 'Submitting...' : 'Apply for Leave'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* AI Leave Predictor Widget */}
+          <div>
+            {predictionResult ? (
+              <AIInsightCard
+                title="AI Approval Likelihood Prediction"
+                category={predictionResult.category}
+                priority={predictionResult.risk_level}
+                confidence={predictionResult.approval_probability}
+                recommendation={predictionResult.recommendation}
+                riskFactors={predictionResult.risk_factors}
+                description={`Calculated duration: ${predictionResult.calculated_days} day(s). Historical approval probability model predicts ${predictionResult.approval_probability}% acceptance likelihood.`}
+              />
+            ) : (
+              <div className="card" style={{ padding: '2rem', textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>🔮</div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.5rem' }}>
+                  AI Approval Forecaster
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', maxWidth: '300px' }}>
+                  Our AI evaluates absence duration, reason credibility, and hostel scheduling rules to estimate approval likelihood before you submit.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Apply Form */}
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem' }}>
-          <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Apply for Leave</h2>
+        {/* Leave History Table */}
+        <div className="card" style={{ padding: '1.75rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.25rem' }}>
+            Leave History & Outpasses ({leaves.length})
+          </h2>
 
-          {error && (
-  <div
-    style={{
-      backgroundColor: '#fee2e2',
-      color: '#991b1b',
-      padding: '1rem',
-      borderRadius: '4px',
-      marginBottom: '1rem',
-      borderLeft: '4px solid #ef4444'
-    }}
-  >
-    <strong>Error:</strong> {error}
-  </div>
-)}
-
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Start Date</label>
-              <input
-                type="date"
-                name="start_date"
-                value={formData.start_date}
-                onChange={handleChange}
-                required
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '4px' }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>End Date</label>
-              <input
-                type="date"
-                name="end_date"
-                value={formData.end_date}
-                onChange={handleChange}
-                required
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '4px' }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Reason</label>
-              <textarea
-                name="reason"
-                value={formData.reason}
-                onChange={handleChange}
-                required
-                rows="4"
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '4px' }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: loading ? '#9ca3af' : '#3b82f6',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: loading ? 'not-allowed' : 'pointer'
-              }}
-            >
-              {loading ? 'Submitting...' : 'Apply for Leave'}
-            </button>
-          </form>
-        </div>
-
-        {/* Leaves List */}
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px' }}>
-          <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Your Leave Requests</h2>
           {leaves.length === 0 ? (
-  <div
-    style={{
-      backgroundColor: '#f3f4f6',
-      padding: '2rem',
-      borderRadius: '8px',
-      textAlign: 'center'
-    }}
-  >
-    <div style={{ fontSize: '48px', marginBottom: '1rem' }}>✈️</div>
-    <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
-      No Leaves Yet
-    </h3>
-    <p style={{ color: '#6b7280' }}>
-      You haven't applied for any leaves yet.
-    </p>
-    <p
-      style={{
-        color: '#9ca3af',
-        fontSize: '14px',
-        marginTop: '0.5rem'
-      }}
-    >
-      Apply for a leave using the form above!
-    </p>
-  </div>
-) : (
-  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-    <thead>
-      <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
-        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
-          Start Date
-        </th>
-        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
-          End Date
-        </th>
-        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
-          Reason
-        </th>
-        <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600' }}>
-          Status
-        </th>
-      </tr>
-    </thead>
-
-    <tbody>
-      {leaves.map((leave) => (
-        <tr key={leave.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-          <td style={{ padding: '0.75rem' }}>{leave.start_date}</td>
-          <td style={{ padding: '0.75rem' }}>{leave.end_date}</td>
-          <td style={{ padding: '0.75rem' }}>{leave.reason}</td>
-          <td style={{ padding: '0.75rem' }}>
-            <span
-              style={{
-                padding: '0.25rem 0.75rem',
-                borderRadius: '4px',
-                backgroundColor:
-                  leave.status === 'approved'
-                    ? '#dcfce7'
-                    : leave.status === 'rejected'
-                    ? '#fee2e2'
-                    : '#fef3c7',
-                color:
-                  leave.status === 'approved'
-                    ? '#166534'
-                    : leave.status === 'rejected'
-                    ? '#991b1b'
-                    : '#92400e'
-              }}
-            >
-              {leave.status}
-            </span>
-          </td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-)}
+            <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
+              No leave applications recorded yet.
+            </div>
+          ) : (
+            <div className="table-container">
+              <table className="modern-table">
+                <thead>
+                  <tr>
+                    <th>Leave ID</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Requested On</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaves.map((l) => (
+                    <tr key={l.id}>
+                      <td style={{ fontWeight: '600', color: 'var(--primary)' }}>#{l.id}</td>
+                      <td>{new Date(l.start_date).toLocaleDateString()}</td>
+                      <td>{new Date(l.end_date).toLocaleDateString()}</td>
+                      <td style={{ maxWidth: '300px', color: 'var(--text-muted)' }}>{l.reason}</td>
+                      <td>{getStatusBadge(l.status)}</td>
+                      <td>{new Date(l.created_at || Date.now()).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

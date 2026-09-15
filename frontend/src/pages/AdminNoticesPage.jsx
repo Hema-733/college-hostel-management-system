@@ -1,19 +1,18 @@
 // frontend/src/pages/AdminNoticesPage.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import API from '../services/api';
+import Navbar from '../components/Navbar';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function AdminNoticesPage() {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    title: '',
-    description: ''
-  });
+  const [formData, setFormData] = useState({ title: '', description: '' });
   const [message, setMessage] = useState('');
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user'));
+  const [submitting, setSubmitting] = useState(false);
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const adminId = user?.id || 1;
 
   useEffect(() => {
     fetchNotices();
@@ -21,219 +20,167 @@ export default function AdminNoticesPage() {
 
   const fetchNotices = async () => {
     try {
-      const response = await API.get('/notices');
-      if (response.data.success) {
-        setNotices(response.data.data);
+      const res = await API.get('/admin/notices');
+      if (res.data.success) {
+        setNotices(res.data.data);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error('Error loading notices:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
     setMessage('');
-
     try {
-      const response = await API.post('/admin/notice', {
-        ...formData,
-        created_by: user?.id
+      const res = await API.post('/admin/notice', {
+        title: formData.title,
+        description: formData.description,
+        created_by: adminId
       });
-
-      if (response.data.success) {
-        setMessage('Notice posted successfully!');
+      if (res.data.success) {
+        setMessage('Notice published successfully!');
         setFormData({ title: '', description: '' });
-        setShowForm(false);
         fetchNotices();
-      } else {
-        setMessage(response.data.message);
       }
-    } catch (error) {
-      setMessage('Error posting notice');
-      console.error(error);
+    } catch (err) {
+      setMessage('Error creating notice');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDelete = async (noticeId) => {
-    if (!window.confirm('Are you sure?')) return;
-
+    if (!window.confirm('Delete this bulletin notice?')) return;
     try {
-      const response = await API.delete(`/admin/notice/${noticeId}`);
-      if (response.data.success) {
-        alert('Notice deleted!');
+      const res = await API.delete(`/admin/notice/${noticeId}`);
+      if (res.data.success) {
+        setMessage('Notice deleted successfully.');
         fetchNotices();
       }
-    } catch (error) {
-      alert('Error deleting notice');
-      console.error(error);
+    } catch (err) {
+      setMessage('Failed to delete notice');
     }
   };
 
-  if (loading) {
-    return <div style={{ textAlign: 'center', padding: '2rem' }}>Loading...</div>;
-  }
-
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
-      <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-        {/* Header */}
-        <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold' }}>Manage Notices</h1>
-          <button
-            onClick={() => navigate('/admin/dashboard')}
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#6b7280',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-          >
-            Back
-          </button>
-        </div>
+    <div className="app-container">
+      <Navbar />
 
-        {/* Create Notice Button */}
+      <main className="main-content">
         <div style={{ marginBottom: '2rem' }}>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            style={{
-              padding: '0.75rem 1.5rem',
-              backgroundColor: '#8b5cf6',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: '600'
-            }}
-          >
-            {showForm ? 'Cancel' : 'Post New Notice'}
-          </button>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Notice Board Management</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            Publish announcements, maintenance alerts, and hostel policies to all resident students
+          </p>
         </div>
 
-        {/* Create Form */}
-        {showForm && (
-          <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem' }}>
-            <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Create Notice</h2>
+        {message && (
+          <div
+            style={{
+              padding: '0.85rem 1.25rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.5rem',
+              backgroundColor: 'var(--success-bg)',
+              color: 'var(--success)',
+              border: '1px solid #a7f3d0',
+              fontWeight: '500'
+            }}
+          >
+            {message}
+          </div>
+        )}
 
-            {message && (
-              <div style={{
-                backgroundColor: message.includes('Error') ? '#fee2e2' : '#dcfce7',
-                color: message.includes('Error') ? '#991b1b' : '#166534',
-                padding: '1rem',
-                borderRadius: '4px',
-                marginBottom: '1rem'
-              }}>
-                {message}
-              </div>
-            )}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem', marginBottom: '2.5rem' }}>
+          {/* Post Notice Form */}
+          <div className="card" style={{ padding: '1.75rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.25rem' }}>
+              Publish Notice
+            </h2>
 
             <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Title:</label>
+              <div className="form-group">
+                <label className="form-label">Notice Headline</label>
                 <input
                   type="text"
-                  name="title"
                   value={formData.title}
-                  onChange={handleChange}
-                  placeholder="Notice title"
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px' }}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="e.g., Water Tank Cleaning Schedule, Annual Sports Day"
+                  className="form-input"
                   required
                 />
               </div>
 
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Description:</label>
+              <div className="form-group">
+                <label className="form-label">Notice Content</label>
                 <textarea
-                  name="description"
+                  rows={4}
                   value={formData.description}
-                  onChange={handleChange}
-                  placeholder="Notice content"
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', minHeight: '120px' }}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Provide detailed instructions or information for resident students..."
+                  className="form-textarea"
+                  required
                 />
               </div>
 
-              <button
-                type="submit"
-                style={{
-                  padding: '0.75rem 1.5rem',
-                  backgroundColor: '#8b5cf6',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontWeight: '600'
-                }}
-              >
-                Post Notice
+              <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }}>
+                {submitting ? 'Publishing...' : '📢 Broadcast Notice'}
               </button>
             </form>
           </div>
-        )}
 
-        {/* Notices List */}
-        <div>
-          <h2 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>All Notices</h2>
+          {/* Active Notices List */}
+          <div className="card" style={{ padding: '1.75rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.25rem' }}>
+              Published Notices ({notices.length})
+            </h2>
 
-          {notices.length > 0 ? (
-            notices.map((notice) => (
-              <div key={notice.id} style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                  <div style={{ flex: 1 }}>
-                    <h3 style={{ fontWeight: 'bold', fontSize: '18px', marginBottom: '0.5rem' }}>
-                      {notice.title}
-                    </h3>
-                    <p style={{ color: '#6b7280', marginBottom: '0.5rem', lineHeight: '1.6' }}>
-                      {notice.description}
-                    </p>
-                    <p style={{ fontSize: '12px', color: '#9ca3af' }}>
-                      Posted on: {new Date(notice.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => handleDelete(notice.id)}
+            {loading ? (
+              <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
+                <LoadingSpinner />
+              </div>
+            ) : notices.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                No notices published yet.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxHeight: '400px', overflowY: 'auto' }}>
+                {notices.map((n) => (
+                  <div
+                    key={n.id}
                     style={{
-                      padding: '0.25rem 0.75rem',
-                      backgroundColor: '#ef4444',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '12px'
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--surface-secondary)',
+                      border: '1px solid var(--border)'
                     }}
                   >
-                    Delete
-                  </button>
-                </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.35rem' }}>
+                      <strong style={{ fontSize: '0.95rem' }}>{n.title}</strong>
+                      <button
+                        onClick={() => handleDelete(n.id)}
+                        className="btn btn-danger btn-sm"
+                        style={{ padding: '0.2rem 0.5rem' }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '0.5rem' }}>
+                      {n.description}
+                    </p>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      Posted: {new Date(n.created_at || Date.now()).toLocaleDateString()}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))
-          ) : (
-           <div style={{
-              backgroundColor: 'white',
-              padding: '2rem',
-              borderRadius: '8px',
-              textAlign: 'center'
-            }}>
-              <div style={{ fontSize: '48px', marginBottom: '1rem' }}>📢</div>
-              <h3 style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: '#1f2937' }}>No Notices Yet</h3>
-              <p style={{ color: '#6b7280' }}>No notices have been posted.</p>
-              <p style={{ color: '#9ca3af', fontSize: '14px', marginTop: '0.5rem' }}>
-                Click "Post New Notice" to create one!
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

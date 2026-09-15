@@ -1,18 +1,19 @@
 // frontend/src/pages/RegisterPage.jsx
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { studentRegister } from '../services/authService';
+import API from '../services/api';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: '',
     enrollment_no: '',
-    phone: ''
+    password: '',
+    phone: '',
+    room_number: '101'
   });
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -22,140 +23,170 @@ export default function RegisterPage() {
     });
   };
 
-  const handleRegister = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
+    setError('');
 
     try {
-      const response = await studentRegister(formData);
-
+      const response = await API.post('/auth/register', formData);
       if (response.data.success) {
-        // Save token
         localStorage.setItem('token', response.data.token);
-        localStorage.setItem('role', 'student');
         localStorage.setItem('user', JSON.stringify(response.data.student));
-
-        // Redirect to dashboard
+        localStorage.setItem('role', 'student');
         navigate('/student/dashboard');
       } else {
-        setError(response.data.message);
+        setError(response.data.message || 'Registration failed');
       }
     } catch (err) {
-      setError('Registration failed. Please try again.');
-      console.error(err);
+      setError(err.response?.data?.message || 'Error registering resident');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3f4f6' }}>
-      <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', width: '100%', maxWidth: '400px' }}>
-        <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', fontSize: '24px', fontWeight: 'bold' }}>
-          Student Registration
-        </h2>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)', padding: '1.5rem' }}>
+      <div className="card" style={{ maxWidth: '480px', width: '100%', padding: '2.5rem', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.08)' }}>
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div
+            style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--ai-gradient)',
+              color: 'white',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '1.5rem',
+              margin: '0 auto 0.75rem',
+              boxShadow: '0 8px 20px rgba(99, 102, 241, 0.35)'
+            }}
+          >
+            🎓
+          </div>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: '800' }}>Student Registration</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+            Create your resident hostel profile for access
+          </p>
+        </div>
 
         {error && (
-          <div style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '0.75rem', borderRadius: '4px', marginBottom: '1rem' }}>
+          <div
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.25rem',
+              backgroundColor: 'var(--danger-bg)',
+              color: 'var(--danger)',
+              fontSize: '0.85rem',
+              border: '1px solid #fecaca'
+            }}
+          >
             {error}
           </div>
         )}
 
-        <form onSubmit={handleRegister}>
-          {/* Name */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Name:</label>
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label className="form-label">Full Name</label>
             <input
               type="text"
               name="name"
-              placeholder="John Doe"
               value={formData.name}
               onChange={handleChange}
-              style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '14px' }}
+              placeholder="e.g. Jordan Miller"
+              className="form-input"
               required
             />
           </div>
 
-          {/* Email */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Email:</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="your@email.com"
-              value={formData.email}
-              onChange={handleChange}
-              style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '14px' }}
-              required
-            />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="form-group">
+              <label className="form-label">Email Address</label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="student@college.com"
+                className="form-input"
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Enrollment No.</label>
+              <input
+                type="text"
+                name="enrollment_no"
+                value={formData.enrollment_no}
+                onChange={handleChange}
+                placeholder="ENR2024099"
+                className="form-input"
+                required
+              />
+            </div>
           </div>
 
-          {/* Enrollment Number */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Enrollment No:</label>
-            <input
-              type="text"
-              name="enrollment_no"
-              placeholder="CS21001"
-              value={formData.enrollment_no}
-              onChange={handleChange}
-              style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '14px' }}
-              required
-            />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="form-group">
+              <label className="form-label">Password</label>
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="••••••••"
+                className="form-input"
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Phone Number</label>
+              <input
+                type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="9876543210"
+                className="form-input"
+              />
+            </div>
           </div>
 
-          {/* Password */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Password:</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="••••••••"
-              value={formData.password}
+          <div className="form-group">
+            <label className="form-label">Hostel Room Number</label>
+            <select
+              name="room_number"
+              value={formData.room_number}
               onChange={handleChange}
-              style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '14px' }}
-              required
-            />
+              className="form-select"
+            >
+              <option value="101">Room 101 (Floor 1)</option>
+              <option value="102">Room 102 (Floor 1)</option>
+              <option value="103">Room 103 (Floor 1)</option>
+            </select>
           </div>
 
-          {/* Phone */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Phone:</label>
-            <input
-              type="tel"
-              name="phone"
-              placeholder="9876543210"
-              value={formData.phone}
-              onChange={handleChange}
-              style={{ width: '100%', padding: '0.75rem', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '14px' }}
-            />
-          </div>
-
-          {/* Register Button */}
           <button
             type="submit"
             disabled={loading}
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              backgroundColor: loading ? '#9ca3af' : '#3b82f6',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              fontSize: '16px',
-              fontWeight: '600',
-              cursor: loading ? 'not-allowed' : 'pointer'
-            }}
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '0.75rem', marginTop: '0.75rem', fontSize: '0.95rem' }}
           >
-            {loading ? 'Registering...' : 'Register'}
+            {loading ? 'Registering...' : 'Complete Resident Registration'}
           </button>
         </form>
 
-        {/* Login Link */}
-        <p style={{ textAlign: 'center', marginTop: '1rem', fontSize: '14px' }}>
-          Already have an account? <Link to="/login" style={{ color: '#3b82f6', textDecoration: 'none', fontWeight: '600' }}>Login here</Link>
-        </p>
+        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+          Already registered?{' '}
+          <Link to="/login" style={{ color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>
+            Sign in
+          </Link>
+        </div>
       </div>
     </div>
   );

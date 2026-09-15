@@ -1,188 +1,248 @@
 // frontend/src/pages/StudentDashboardPage.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { getStudentInsights } from '../services/aiService';
+import Navbar from '../components/Navbar';
+import StatCard from '../components/StatCard';
+import AIInsightCard from '../components/AIInsightCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function StudentDashboardPage() {
-  const [dashboard, setDashboard] = useState(null);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [aiInsights, setAiInsights] = useState([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user'));
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
   const studentId = user?.id;
 
   useEffect(() => {
-    fetchDashboard();
-  }, []);
+    if (studentId) {
+      loadDashboard();
+    }
+  }, [studentId]);
 
-  const fetchDashboard = async () => {
+  const loadDashboard = async () => {
     try {
-      const response = await API.get(`/student/dashboard/${studentId}`);
-      if (response.data.success) {
-        setDashboard(response.data.data);
+      const res = await API.get(`/student/dashboard/${studentId}`);
+      if (res.data.success) {
+        setDashboardData(res.data.data);
+
+        // Fetch AI personalized insights
+        const stats = res.data.data.stats;
+        const aiRes = await getStudentInsights({
+          name: res.data.data.student?.name || user?.name,
+          pendingLeaves: stats.pendingLeaves,
+          openComplaints: stats.openComplaints,
+          room_number: res.data.data.student?.room_number
+        });
+
+        if (aiRes.success && aiRes.data?.insights) {
+          setAiInsights(aiRes.data.insights);
+        }
       }
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error('Failed to load dashboard:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('role');
-    navigate('/login');
-  };
-
- // import LoadingSpinner from '../components/LoadingSpinner';
-
-// ... then in the component:
-
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6', padding: '2rem' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h1 style={{ fontSize: '28px', marginBottom: '2rem', fontWeight: 'bold' }}>Leave Requests</h1>
+      <div className="app-container">
+        <Navbar />
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
           <LoadingSpinner />
         </div>
       </div>
     );
   }
 
+  const student = dashboardData?.student || user;
+  const stats = dashboardData?.stats || {
+    totalLeaves: 0,
+    pendingLeaves: 0,
+    totalComplaints: 0,
+    openComplaints: 0
+  };
+  const notices = dashboardData?.recentNotices || [];
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      {/* Navbar */}
-      <nav style={{ backgroundColor: '#3b82f6', color: 'white', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1>Hostel Management</h1>
-        <div>
-          <span style={{ marginRight: '1rem' }}>Hi, {dashboard?.student?.name}</span>
-          <button
-            onClick={handleLogout}
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#ef4444',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-          >
-            Logout
-          </button>
-        </div>
-      </nav>
+    <div className="app-container">
+      <Navbar />
 
-      {/* Main Content */}
-      <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
-        <h2 style={{ fontSize: '28px', marginBottom: '2rem', fontWeight: 'bold' }}>Dashboard</h2>
+      <main className="main-content">
+        {/* Welcome Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+              <h1 style={{ fontSize: '1.85rem', fontWeight: '800' }}>
+                Hello, {student.name || 'Student'}! 👋
+              </h1>
+              <span className="badge badge-ai">Room {student.room_number || '101'}</span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Hostel Resident Portal • Enrollment: <strong>{student.enrollment_no || 'ENR2024001'}</strong>
+            </p>
+          </div>
 
-        {/* Stats Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-          <StatCard
-            title="Total Leaves"
-            value={dashboard?.stats?.totalLeaves || 0}
-            color="#3b82f6"
-          />
-          <StatCard
-            title="Pending Leaves"
-            value={dashboard?.stats?.pendingLeaves || 0}
-            color="#f59e0b"
-          />
-          <StatCard
-            title="Total Complaints"
-            value={dashboard?.stats?.totalComplaints || 0}
-            color="#ef4444"
-          />
-          <StatCard
-            title="Open Complaints"
-            value={dashboard?.stats?.openComplaints || 0}
-            color="#8b5cf6"
-          />
-        </div>
-
-        {/* Quick Actions */}
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem' }}>
-          <h3 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Quick Actions</h3>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => navigate('/student/leave')}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: '#3b82f6',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              Apply for Leave
-            </button>
-            <button
-              onClick={() => navigate('/student/complaint')}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: '#ef4444',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              File Complaint
-            </button>
-            <button
-              onClick={() => navigate('/student/profile')}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: '#10b981',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              View Profile
-            </button>
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <Link to="/student/leave" className="btn btn-primary">
+              📝 Apply for Leave
+            </Link>
+            <Link to="/student/complaint" className="btn btn-ai">
+              🛠️ Report Issue
+            </Link>
           </div>
         </div>
 
-        {/* Recent Notices */}
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px' }}>
-          <h3 style={{ marginBottom: '1rem', fontWeight: 'bold' }}>Recent Notices</h3>
-          {dashboard?.recentNotices?.length > 0 ? (
-            dashboard.recentNotices.map((notice) => (
-              <div key={notice.id} style={{ padding: '1rem', borderBottom: '1px solid #e5e7eb', marginBottom: '0.5rem' }}>
-                <h4 style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>{notice.title}</h4>
-                <p style={{ color: '#6b7280', fontSize: '14px' }}>{notice.description}</p>
-              </div>
-            ))
-          ) : (
-            <p style={{ color: '#6b7280' }}>No notices yet</p>
-          )}
+        {/* Stats Grid */}
+        <div className="stats-grid">
+          <StatCard
+            title="Pending Leaves"
+            value={stats.pendingLeaves}
+            color="#f59e0b"
+            icon="⏳"
+            subtitle="Awaiting warden review"
+          />
+          <StatCard
+            title="Total Leaves"
+            value={stats.totalLeaves}
+            color="#4f46e5"
+            icon="📋"
+            subtitle="All time requests"
+          />
+          <StatCard
+            title="Open Complaints"
+            value={stats.openComplaints}
+            color="#ef4444"
+            icon="⚠️"
+            subtitle="Active facility tickets"
+          />
+          <StatCard
+            title="Total Complaints"
+            value={stats.totalComplaints}
+            color="#10b981"
+            icon="🛠️"
+            subtitle="Lifetime reports"
+          />
         </div>
-      </div>
-    </div>
-  );
-}
 
-// Stat Card Component
-function StatCard({ title, value, color }) {
-  return (
-    <div style={{
-      backgroundColor: 'white',
-      padding: '1.5rem',
-      borderRadius: '8px',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-      borderLeft: `4px solid ${color}`
-    }}>
-      <p style={{ color: '#6b7280', fontSize: '14px', marginBottom: '0.5rem' }}>{title}</p>
-      <p style={{ fontSize: '32px', fontWeight: 'bold', color }}>
-        {value}
-      </p>
+        {/* AI Personalized Tips & Insights Section */}
+        <div style={{ marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+            <span style={{ fontSize: '1.25rem' }}>✦</span>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: '700' }}>AI Assistant Insights & Recommendations</h2>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+            {aiInsights.length > 0 ? (
+              aiInsights.map((insight, idx) => (
+                <AIInsightCard
+                  key={idx}
+                  title={insight.title}
+                  category={insight.category}
+                  priority={insight.priority}
+                  confidence={insight.confidence}
+                  description={insight.description}
+                />
+              ))
+            ) : (
+              <AIInsightCard
+                title="Proactive Hostel Intelligence"
+                category="Hostel Life"
+                priority="Low"
+                confidence={0.93}
+                description="Quiet study hours start at 10:00 PM. High-speed 5GHz Wi-Fi is active across Floor 1. Contact the warden desk for emergency medical assistance."
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Quick Actions & Recent Notices */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+          {/* Recent Notices */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: '700' }}>📢 Hostel Bulletin Notices</h3>
+              <Link to="/student/notices" style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>
+                View All →
+              </Link>
+            </div>
+
+            {notices.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No recent bulletin notices.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {notices.map((n) => (
+                  <div
+                    key={n.id}
+                    style={{
+                      padding: '0.85rem',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--surface-secondary)',
+                      border: '1px solid var(--border)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.35rem' }}>
+                      <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>{n.title}</strong>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {new Date(n.created_at || Date.now()).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '0.825rem', color: '#475569', lineHeight: 1.4 }}>
+                      {n.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Quick Shortcuts */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', marginBottom: '1rem' }}>⚡ Quick Operations</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <Link
+                to="/student/leave"
+                className="btn btn-secondary"
+                style={{ justifyContent: 'flex-start', padding: '0.85rem' }}
+              >
+                <span>📝</span>
+                <div style={{ textAlign: 'left', marginLeft: '0.5rem' }}>
+                  <div style={{ fontWeight: '600' }}>Request Outpass / Leave</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Submit dates & view approval likelihood</div>
+                </div>
+              </Link>
+
+              <Link
+                to="/student/complaint"
+                className="btn btn-secondary"
+                style={{ justifyContent: 'flex-start', padding: '0.85rem' }}
+              >
+                <span>🛠️</span>
+                <div style={{ textAlign: 'left', marginLeft: '0.5rem' }}>
+                  <div style={{ fontWeight: '600' }}>Report Hostel Maintenance</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Auto-categorized by AI triage</div>
+                </div>
+              </Link>
+
+              <Link
+                to="/student/profile"
+                className="btn btn-secondary"
+                style={{ justifyContent: 'flex-start', padding: '0.85rem' }}
+              >
+                <span>👤</span>
+                <div style={{ textAlign: 'left', marginLeft: '0.5rem' }}>
+                  <div style={{ fontWeight: '600' }}>Manage Resident Profile</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Update contact and view room allocation</div>
+                </div>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
