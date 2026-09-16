@@ -228,11 +228,17 @@ app.post('/api/auth/login-admin', async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    console.log('Admin login attempt:', email);
+
+    // Validate
     if (!email || !password) {
       return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
     const admin = await Admin.findOne({ where: { email } });
+    
+    console.log('Admin found:', admin ? 'Yes' : 'No');
+
     if (!admin) {
       return res.status(401).json({ success: false, message: 'Invalid admin credentials' });
     }
@@ -845,6 +851,54 @@ app.get('/api/rooms', async (req, res) => {
     res.json({ success: true, data: rooms });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+// ===== TEMPORARY: CREATE ADMIN (DELETE AFTER USE) =====
+app.post('/api/create-admin-temp', async (req, res) => {
+  try {
+    const { email, password, name, phone } = req.body;
+
+    console.log('Received data:', { email, password, name, phone });
+
+    // Validate
+    if (!email || !password || !name) {
+      return res.json({ success: false, error: 'Email, password, and name required' });
+    }
+
+    // Check if email exists
+    const existingAdmin = await Admin.findOne({ where: { email } });
+    if (existingAdmin) {
+      return res.json({ success: false, error: 'Email already exists' });
+    }
+
+    // Hash password
+    const hashedPassword = await bcryptjs.hash(password, 10);
+
+    console.log('Creating admin with:', { email, name, phone });
+
+    // Create admin
+    const admin = await Admin.create({
+      email,
+      password: hashedPassword,
+      name,
+      phone: phone || null,
+      is_active: true
+    });
+
+    console.log('Admin created:', admin.id);
+
+    res.json({
+      success: true,
+      message: 'Admin created!',
+      admin: {
+        id: admin.id,
+        email: admin.email,
+        name: admin.name
+      }
+    });
+  } catch (error) {
+    console.error('Error creating admin:', error);
+    res.json({ success: false, error: error.message || 'Failed to create admin' });
   }
 });
 
