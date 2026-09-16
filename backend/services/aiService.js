@@ -96,7 +96,13 @@ Confidence score: number between 0.80 and 0.99.`;
         estimatedTime = '12-24 hours';
         confidence = 0.92;
       }
-    } else if (/light|fan|switch|socket|electricity|power|short circuit|wire|bulb|ac|cooler/i.test(text)) {
+    } else if (/wifi|internet|network|router|lan|slow net|disconnect|signal/i.test(text)) {
+      category = 'Internet & Wi-Fi';
+      priority = 'Medium';
+      solution = 'Reset floor access point; check MAC address binding and bandwidth throttle.';
+      estimatedTime = '6-12 hours';
+      confidence = 0.93;
+    } else if (/\b(light|fan|switch|socket|electricity|power|short circuit|wire|bulb|ac|cooler)\b/i.test(text)) {
       category = 'Electrical';
       if (/spark|shock|smoke|fire|short circuit/i.test(text)) {
         priority = 'Urgent';
@@ -109,12 +115,6 @@ Confidence score: number between 0.80 and 0.99.`;
         estimatedTime = '12-24 hours';
         confidence = 0.91;
       }
-    } else if (/wifi|internet|network|router|lan|slow net|disconnect|signal/i.test(text)) {
-      category = 'Internet & Wi-Fi';
-      priority = 'Medium';
-      solution = 'Reset floor access point; check MAC address binding and bandwidth throttle.';
-      estimatedTime = '6-12 hours';
-      confidence = 0.93;
     } else if (/garbage|dustbin|clean|dirty|cockroach|pest|insect|smell|stink|trash/i.test(text)) {
       category = 'Cleanliness & Sanitation';
       priority = /pest|infest|cockroach/i.test(text) ? 'High' : 'Medium';

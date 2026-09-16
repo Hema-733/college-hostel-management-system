@@ -92,6 +92,17 @@ npm start
 ```
 Open `http://localhost:3000` in your browser.
 
+### 4. Running Simulations & Tests
+```bash
+cd backend
+# Run the automated API & AI intelligence test suite (27 checks)
+npm test
+
+# Run the comprehensive multi-role operational lifecycle simulation
+npm run simulate
+```
+*(Tip: Set `USE_SQLITE=true` in `backend/.env` for instant zero-config testing without external database dependencies)*
+
 ---
 
 ## 🌐 Deployment Guide

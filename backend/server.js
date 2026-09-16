@@ -908,10 +908,15 @@ app.post('/api/ai/student-insights', async (req, res) => {
 // 4. Admin Operational Insights
 app.get('/api/ai/admin-insights', async (req, res) => {
   try {
-    const totalStudents = await Student.count();
-    const pendingLeaves = await Leave.count({ where: { status: 'pending' } });
-    const openComplaints = await Complaint.count({ where: { status: 'open' } });
-    const totalNotices = await Notice.count();
+    let totalStudents = 0, pendingLeaves = 0, openComplaints = 0, totalNotices = 0;
+    try {
+      totalStudents = await Student.count();
+      pendingLeaves = await Leave.count({ where: { status: 'pending' } });
+      openComplaints = await Complaint.count({ where: { status: 'open' } });
+      totalNotices = await Notice.count();
+    } catch (dbErr) {
+      // Graceful fallback defaults when offline
+    }
 
     const insights = await aiService.generateAdminInsights({
       totalStudents,
@@ -934,7 +939,11 @@ app.get('/api/ai/admin-insights', async (req, res) => {
 // ==========================================
 const seedDatabase = async () => {
   try {
-    await sequelize.sync({ alter: true });
+    if (sequelize.getDialect() === 'sqlite') {
+      await sequelize.sync();
+    } else {
+      await sequelize.sync({ alter: true });
+    }
     console.log('✓ Database synchronized successfully');
 
     // Seed Admins
@@ -1032,9 +1041,11 @@ const seedDatabase = async () => {
 };
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, async () => {
-  console.log(`✓ Server on port ${PORT}`);
-  await seedDatabase();
-});
+if (require.main === module) {
+  app.listen(PORT, async () => {
+    console.log(`✓ Server on port ${PORT}`);
+    await seedDatabase();
+  });
+}
 
-module.exports = app;
+module.exports = { app, seedDatabase };
