@@ -1,9 +1,10 @@
 // frontend/src/pages/AdminStudentsPage.jsx
 import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import Navbar from '../components/Navbar';
+import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { exportToCSV } from '../services/exportService';
+import { DownloadIcon, SearchIcon, UsersIcon } from '../components/Icons';
 
 export default function AdminStudentsPage() {
   const [students, setStudents] = useState([]);
@@ -68,130 +69,128 @@ export default function AdminStudentsPage() {
   const paginatedStudents = filteredStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="app-container">
-      <Navbar />
-
-      <main className="main-content">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-          <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Residents Roster</h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              Directory of assigned student residents, room assignments, and status
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button onClick={handleExport} className="btn btn-secondary">
-              📥 Export CSV
-            </button>
-          </div>
+    <DashboardLayout
+      title="Hostel Residents Directory"
+      subtitle="Comprehensive roster of enrolled students, room occupancy, and status management"
+    >
+      {/* Action Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <span className="badge badge-ai" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}>
+            <UsersIcon size={14} />
+            Total Residents: {students.length}
+          </span>
         </div>
 
-        {/* Search & Actions Bar */}
-        <div className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+        <button onClick={handleExport} className="btn btn-secondary" style={{ borderRadius: 'var(--radius-pill)' }}>
+          <DownloadIcon size={16} />
+          Export Directory (CSV)
+        </button>
+      </div>
+
+      {/* Search Bar Card */}
+      <div className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <div className="header-search-bar" style={{ width: '100%', maxWidth: '460px' }}>
+            <SearchIcon size={16} color="var(--text-muted)" />
             <input
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              placeholder="🔍 Search by name, email, room number, or enrollment..."
-              className="form-input"
-              style={{ maxWidth: '400px' }}
+              placeholder="Filter by name, email, room number, or enrollment..."
+              className="header-search-input"
             />
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              Showing {filteredStudents.length} resident(s)
-            </span>
           </div>
-        </div>
 
+          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+            Showing {filteredStudents.length} matching resident(s)
+          </span>
+        </div>
+      </div>
+
+      {/* Table Card */}
+      <div className="card" style={{ padding: '1.5rem' }}>
         {loading ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
             <LoadingSpinner />
           </div>
+        ) : filteredStudents.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No student residents match the search criteria.</p>
         ) : (
-          <div className="card" style={{ padding: '1.5rem' }}>
+          <div>
             <div className="table-container">
-              <table className="modern-table">
+              <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Resident</th>
+                    <th>Resident Name</th>
                     <th>Enrollment No.</th>
-                    <th>Room</th>
-                    <th>Phone</th>
+                    <th>Quarter / Room</th>
+                    <th>Email Address</th>
+                    <th>Contact Phone</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    <th>Management</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedStudents.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-                        No resident students found.
+                  {paginatedStudents.map((s) => (
+                    <tr key={s.id}>
+                      <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>{s.name}</td>
+                      <td style={{ color: 'var(--text-muted)' }}>{s.enrollment_no || '—'}</td>
+                      <td>
+                        <span className="badge badge-ai">Room {s.room_number || '101'}</span>
+                      </td>
+                      <td>{s.email}</td>
+                      <td>{s.phone || '—'}</td>
+                      <td>
+                        <span className={`badge ${s.is_active ? 'badge-approved' : 'badge-rejected'}`}>
+                          {s.is_active ? 'Active' : 'Deactivated'}
+                        </span>
+                      </td>
+                      <td>
+                        {s.is_active && (
+                          <button
+                            onClick={() => handleDeactivate(s.id)}
+                            className="btn btn-secondary btn-sm"
+                            style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.3)' }}
+                          >
+                            Deactivate
+                          </button>
+                        )}
                       </td>
                     </tr>
-                  ) : (
-                    paginatedStudents.map((s) => (
-                      <tr key={s.id}>
-                        <td>
-                          <div style={{ fontWeight: '600' }}>{s.name}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{s.email}</div>
-                        </td>
-                        <td style={{ fontWeight: '500' }}>{s.enrollment_no || '—'}</td>
-                        <td>
-                          <span className="badge badge-ai" style={{ fontSize: '0.75rem' }}>
-                            Room {s.room_number || 'Unassigned'}
-                          </span>
-                        </td>
-                        <td style={{ fontSize: '0.85rem' }}>{s.phone || '—'}</td>
-                        <td>
-                          {s.is_active ? (
-                            <span className="badge badge-approved">Active</span>
-                          ) : (
-                            <span className="badge badge-rejected">Deactivated</span>
-                          )}
-                        </td>
-                        <td>
-                          {s.is_active && (
-                            <button
-                              onClick={() => handleDeactivate(s.id)}
-                              className="btn btn-danger btn-sm"
-                            >
-                              Deactivate
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
+                  ))}
                 </tbody>
               </table>
             </div>
 
-            {/* Pagination */}
+            {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', marginTop: '1.5rem' }}>
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="btn btn-secondary btn-sm"
-                >
-                  Previous
-                </button>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                   Page {currentPage} of {totalPages}
                 </span>
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="btn btn-secondary btn-sm"
-                >
-                  Next
-                </button>
+
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             )}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

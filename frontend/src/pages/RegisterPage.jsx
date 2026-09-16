@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API from '../services/api';
+import { ProfileIcon } from '../components/Icons';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -46,29 +47,28 @@ export default function RegisterPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)', padding: '1.5rem' }}>
-      <div className="card" style={{ maxWidth: '480px', width: '100%', padding: '2.5rem', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.08)' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-app)', padding: '1.5rem' }}>
+      <div className="card" style={{ maxWidth: '480px', width: '100%', padding: '2.5rem', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--ai-gradient)',
+              width: '50px',
+              height: '50px',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--primary)',
               color: 'white',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '1.5rem',
-              margin: '0 auto 0.75rem',
-              boxShadow: '0 8px 20px rgba(99, 102, 241, 0.35)'
+              margin: '0 auto 1rem',
+              boxShadow: '0 8px 20px var(--primary-glow)'
             }}
           >
-            🎓
+            <ProfileIcon size={24} color="#ffffff" />
           </div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: '800' }}>Student Registration</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
-            Create your resident hostel profile for access
+          <h1 style={{ fontSize: '1.65rem', fontWeight: '800', color: 'var(--text-main)' }}>Resident Registration</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
+            Create student profile for hostel facility access
           </p>
         </div>
 
@@ -81,7 +81,7 @@ export default function RegisterPage() {
               backgroundColor: 'var(--danger-bg)',
               color: 'var(--danger)',
               fontSize: '0.85rem',
-              border: '1px solid #fecaca'
+              border: '1px solid rgba(239, 68, 68, 0.2)'
             }}
           >
             {error}
@@ -158,7 +158,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Hostel Room Number</label>
+            <label className="form-label">Assigned Room</label>
             <select
               name="room_number"
               value={formData.room_number}
@@ -175,7 +175,7 @@ export default function RegisterPage() {
             type="submit"
             disabled={loading}
             className="btn btn-primary"
-            style={{ width: '100%', padding: '0.75rem', marginTop: '0.75rem', fontSize: '0.95rem' }}
+            style={{ width: '100%', padding: '0.75rem', marginTop: '0.75rem', fontSize: '0.92rem', borderRadius: 'var(--radius-pill)' }}
           >
             {loading ? 'Registering...' : 'Complete Resident Registration'}
           </button>

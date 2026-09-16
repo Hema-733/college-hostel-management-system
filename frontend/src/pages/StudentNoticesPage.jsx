@@ -1,8 +1,9 @@
 // frontend/src/pages/StudentNoticesPage.jsx
 import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import Navbar from '../components/Navbar';
+import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { NoticeIcon, ClockIcon } from '../components/Icons';
 
 export default function StudentNoticesPage() {
   const [notices, setNotices] = useState([]);
@@ -26,45 +27,43 @@ export default function StudentNoticesPage() {
   };
 
   return (
-    <div className="app-container">
-      <Navbar />
-
-      <main className="main-content">
-        <div style={{ marginBottom: '2rem' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Bulletins & Announcements</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Official notices, maintenance schedules, and warden advisories
-          </p>
+    <DashboardLayout
+      title="Hostel Bulletins & Announcements"
+      subtitle="Official administrative notices, curfew schedules, and facility circulars"
+    >
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
+          <LoadingSpinner />
         </div>
-
-        {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
-            <LoadingSpinner />
-          </div>
-        ) : notices.length === 0 ? (
-          <div className="card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No official bulletins posted at this time.
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {notices.map((n) => (
-              <div key={n.id} className="card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--primary)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+      ) : notices.length === 0 ? (
+        <div className="card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+          No official circulars posted at this time.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {notices.map((n) => (
+            <div key={n.id} className="card" style={{ padding: '1.75rem', borderLeft: '4px solid var(--primary)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <NoticeIcon size={16} />
+                  </div>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--text-main)' }}>
                     {n.title}
                   </h3>
-                  <span className="badge badge-info" style={{ fontSize: '0.75rem' }}>
-                    📅 {new Date(n.created_at || Date.now()).toLocaleDateString()}
-                  </span>
                 </div>
-                <p style={{ fontSize: '0.9rem', color: '#334155', lineHeight: 1.6 }}>
-                  {n.description}
-                </p>
+                <span className="badge badge-info" style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <ClockIcon size={12} />
+                  {new Date(n.created_at || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </span>
               </div>
-            ))}
-          </div>
-        )}
-      </main>
-    </div>
+              <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', lineHeight: 1.6, paddingLeft: '2.65rem' }}>
+                {n.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </DashboardLayout>
   );
 }

@@ -1,7 +1,7 @@
 // frontend/src/pages/StudentProfilePage.jsx
 import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import Navbar from '../components/Navbar';
+import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function StudentProfilePage() {
@@ -41,15 +41,14 @@ export default function StudentProfilePage() {
     setSaving(true);
     setMessage('');
     try {
-      const res = await API.put('/api/student/profile', {
+      const res = await API.put('/student/profile', {
         student_id: studentId,
         ...formData
       });
       if (res.data.success) {
-        setMessage('Profile updated successfully!');
+        setMessage('Profile updated successfully.');
         setProfile(prev => ({ ...prev, ...formData }));
         setIsEditing(false);
-        // Update user in localStorage
         localStorage.setItem('user', JSON.stringify({ ...user, ...formData }));
       }
     } catch (err) {
@@ -61,138 +60,130 @@ export default function StudentProfilePage() {
 
   if (loading) {
     return (
-      <div className="app-container">
-        <Navbar />
+      <DashboardLayout title="Resident Student Profile">
         <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
           <LoadingSpinner />
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="app-container">
-      <Navbar />
-
-      <main className="main-content">
-        <div style={{ maxWidth: '700px', margin: '0 auto' }}>
-          <div style={{ marginBottom: '2rem' }}>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Resident Student Profile</h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              View and manage your hostel enrollment, contact, and room allocation details
-            </p>
+    <DashboardLayout
+      title="Resident Student Profile"
+      subtitle="View and maintain official enrollment and room allocation records"
+    >
+      <div style={{ maxWidth: '750px' }}>
+        {message && (
+          <div
+            style={{
+              padding: '0.85rem 1.25rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.5rem',
+              backgroundColor: 'var(--success-bg)',
+              color: 'var(--success)',
+              border: '1px solid rgba(16, 185, 129, 0.2)',
+              fontWeight: '500'
+            }}
+          >
+            {message}
           </div>
+        )}
 
-          {message && (
+        <div className="card" style={{ padding: '2rem' }}>
+          {/* Header info */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border)' }}>
             <div
               style={{
-                padding: '0.85rem 1.25rem',
-                borderRadius: 'var(--radius-md)',
-                marginBottom: '1.5rem',
-                backgroundColor: 'var(--success-bg)',
-                color: 'var(--success)',
-                border: '1px solid #a7f3d0',
-                fontWeight: '500'
+                width: '64px',
+                height: '64px',
+                borderRadius: '50%',
+                background: 'var(--primary)',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.5rem',
+                fontWeight: '700',
+                boxShadow: '0 4px 15px var(--primary-glow)'
               }}
             >
-              {message}
-            </div>
-          )}
-
-          <div className="card" style={{ padding: '2rem' }}>
-            {/* Header info */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border)' }}>
-              <div
-                style={{
-                  width: '64px',
-                  height: '64px',
-                  borderRadius: '50%',
-                  background: 'var(--ai-gradient)',
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.75rem',
-                  fontWeight: '700'
-                }}
-              >
-                {(profile?.name || 'U').charAt(0).toUpperCase()}
-              </div>
-
-              <div>
-                <h2 style={{ fontSize: '1.35rem', fontWeight: '700' }}>{profile?.name}</h2>
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.35rem' }}>
-                  <span className="badge badge-ai">Room {profile?.room_number || '101'}</span>
-                  <span className="badge badge-approved">Active Resident</span>
-                </div>
-              </div>
+              {(profile?.name || 'U').charAt(0).toUpperCase()}
             </div>
 
-            {!isEditing ? (
-              <div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
-                  <div>
-                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700' }}>Email</label>
-                    <div style={{ fontWeight: '600', marginTop: '0.2rem' }}>{profile?.email}</div>
-                  </div>
+            <div>
+              <h2 style={{ fontSize: '1.35rem', fontWeight: '700' }}>{profile?.name}</h2>
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.35rem' }}>
+                <span className="badge badge-ai">Room {profile?.room_number || '101'}</span>
+                <span className="badge badge-approved">Active Resident</span>
+              </div>
+            </div>
+          </div>
 
-                  <div>
-                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700' }}>Enrollment No.</label>
-                    <div style={{ fontWeight: '600', marginTop: '0.2rem' }}>{profile?.enrollment_no || 'ENR2024001'}</div>
-                  </div>
-
-                  <div>
-                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700' }}>Phone</label>
-                    <div style={{ fontWeight: '600', marginTop: '0.2rem' }}>{profile?.phone || 'Not provided'}</div>
-                  </div>
-
-                  <div>
-                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700' }}>Assigned Room</label>
-                    <div style={{ fontWeight: '600', marginTop: '0.2rem' }}>Room {profile?.room_number || '101'}</div>
-                  </div>
+          {!isEditing ? (
+            <div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.04em' }}>Official Email</label>
+                  <div style={{ fontWeight: '600', marginTop: '0.25rem', color: 'var(--text-main)' }}>{profile?.email}</div>
                 </div>
 
-                <button onClick={() => setIsEditing(true)} className="btn btn-primary">
-                  ✏️ Edit Profile Info
+                <div>
+                  <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.04em' }}>Enrollment Number</label>
+                  <div style={{ fontWeight: '600', marginTop: '0.25rem', color: 'var(--text-main)' }}>{profile?.enrollment_no || 'ENR2024001'}</div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.04em' }}>Primary Contact</label>
+                  <div style={{ fontWeight: '600', marginTop: '0.25rem', color: 'var(--text-main)' }}>{profile?.phone || 'Not registered'}</div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.04em' }}>Assigned Quarter</label>
+                  <div style={{ fontWeight: '600', marginTop: '0.25rem', color: 'var(--text-main)' }}>Room {profile?.room_number || '101'} (Floor 1)</div>
+                </div>
+              </div>
+
+              <button onClick={() => setIsEditing(true)} className="btn btn-primary" style={{ borderRadius: 'var(--radius-pill)' }}>
+                Edit Contact Details
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSave}>
+              <div className="form-group">
+                <label className="form-label">Full Name</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="form-input"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Phone Number</label>
+                <input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="form-input"
+                  placeholder="9876543210"
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
+                <button type="submit" disabled={saving} className="btn btn-primary" style={{ borderRadius: 'var(--radius-pill)' }}>
+                  {saving ? 'Saving...' : 'Save Profile'}
+                </button>
+                <button type="button" onClick={() => setIsEditing(false)} className="btn btn-secondary" style={{ borderRadius: 'var(--radius-pill)' }}>
+                  Cancel
                 </button>
               </div>
-            ) : (
-              <form onSubmit={handleSave}>
-                <div className="form-group">
-                  <label className="form-label">Full Name</label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="form-input"
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Phone Number</label>
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="form-input"
-                    placeholder="9876543210"
-                  />
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
-                  <button type="submit" disabled={saving} className="btn btn-primary">
-                    {saving ? 'Saving...' : 'Save Changes'}
-                  </button>
-                  <button type="button" onClick={() => setIsEditing(false)} className="btn btn-secondary">
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
+            </form>
+          )}
         </div>
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

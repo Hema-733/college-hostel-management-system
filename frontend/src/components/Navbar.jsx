@@ -1,6 +1,16 @@
 // frontend/src/components/Navbar.jsx
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  DashboardIcon,
+  LeaveIcon,
+  ComplaintIcon,
+  NoticeIcon,
+  ProfileIcon,
+  UsersIcon,
+  BuildingIcon,
+  LogoutIcon
+} from './Icons';
 
 export default function Navbar() {
   const location = useLocation();
@@ -17,44 +27,55 @@ export default function Navbar() {
   };
 
   const studentLinks = [
-    { to: '/student/dashboard', label: 'Dashboard', icon: '📊' },
-    { to: '/student/leave', label: 'Apply Leave', icon: '📝' },
-    { to: '/student/complaint', label: 'Complaints', icon: '🛠️' },
-    { to: '/student/notices', label: 'Notices', icon: '📢' },
-    { to: '/student/profile', label: 'Profile', icon: '👤' }
+    { to: '/student/dashboard', label: 'Dashboard', icon: <DashboardIcon size={16} /> },
+    { to: '/student/leave', label: 'Outpasses', icon: <LeaveIcon size={16} /> },
+    { to: '/student/complaint', label: 'Maintenance', icon: <ComplaintIcon size={16} /> },
+    { to: '/student/notices', label: 'Notices', icon: <NoticeIcon size={16} /> },
+    { to: '/student/profile', label: 'Profile', icon: <ProfileIcon size={16} /> }
   ];
 
   const adminLinks = [
-    { to: '/admin/dashboard', label: 'Overview', icon: '📊' },
-    { to: '/admin/students', label: 'Students', icon: '👥' },
-    { to: '/admin/leaves', label: 'Leaves', icon: '📋' },
-    { to: '/admin/complaints', label: 'Complaints', icon: '🛠️' },
-    { to: '/admin/notices', label: 'Notices', icon: '📢' }
+    { to: '/admin/dashboard', label: 'Overview', icon: <DashboardIcon size={16} /> },
+    { to: '/admin/students', label: 'Students', icon: <UsersIcon size={16} /> },
+    { to: '/admin/leaves', label: 'Leaves', icon: <LeaveIcon size={16} /> },
+    { to: '/admin/complaints', label: 'Complaints', icon: <ComplaintIcon size={16} /> },
+    { to: '/admin/notices', label: 'Notices', icon: <NoticeIcon size={16} /> }
   ];
 
   const links = role === 'admin' ? adminLinks : studentLinks;
 
   return (
-    <header className="navbar">
-      <div className="navbar-content">
-        <Link to={role === 'admin' ? '/admin/dashboard' : '/student/dashboard'} className="brand">
-          <div className="brand-icon">🏨</div>
-          <div>
-            <span>HostelSync</span>
-            <span style={{ color: '#7c3aed', marginLeft: '4px', fontSize: '0.85em' }}>AI</span>
+    <header className="navbar" style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '0.75rem 2rem' }}>
+      <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Link to={role === 'admin' ? '/admin/dashboard' : '/student/dashboard'} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', textDecoration: 'none', color: 'var(--text-main)', fontWeight: 700 }}>
+          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <BuildingIcon size={18} color="#ffffff" />
           </div>
+          <span>HostelSync</span>
+          <span style={{ color: 'var(--primary)', fontSize: '0.8em', fontWeight: 700 }}>AI</span>
         </Link>
 
-        <nav className="nav-links">
+        <nav style={{ display: 'flex', gap: '0.5rem' }}>
           {links.map((link) => {
             const isActive = location.pathname === link.to;
             return (
               <Link
                 key={link.to}
                 to={link.to}
-                className={`nav-link ${isActive ? 'active' : ''}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.5rem 0.85rem',
+                  borderRadius: 'var(--radius-pill)',
+                  textDecoration: 'none',
+                  fontSize: '0.85rem',
+                  fontWeight: isActive ? 700 : 500,
+                  background: isActive ? 'var(--primary-light)' : 'transparent',
+                  color: isActive ? 'var(--primary)' : 'var(--text-muted)'
+                }}
               >
-                <span style={{ marginRight: '4px' }}>{link.icon}</span>
+                {link.icon}
                 {link.label}
               </Link>
             );
@@ -62,30 +83,15 @@ export default function Navbar() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              backgroundColor: 'var(--surface-secondary)',
-              padding: '0.35rem 0.75rem',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.8rem'
-            }}
-          >
-            <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>
-              {user?.name || (role === 'admin' ? 'Administrator' : 'Resident')}
-            </span>
-            <span className={`badge ${role === 'admin' ? 'badge-ai' : 'badge-open'}`} style={{ padding: '0.15rem 0.5rem', fontSize: '0.7rem' }}>
-              {role}
-            </span>
-          </div>
-
+          <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+            {user?.name || (role === 'admin' ? 'Administrator' : 'Resident')}
+          </span>
           <button
             onClick={handleLogout}
             className="btn btn-secondary btn-sm"
             title="Sign out of system"
           >
+            <LogoutIcon size={14} />
             Logout
           </button>
         </div>

@@ -1,7 +1,7 @@
 // frontend/src/pages/AdminComplaintsPage.jsx
 import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import Navbar from '../components/Navbar';
+import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function AdminComplaintsPage() {
@@ -33,7 +33,7 @@ export default function AdminComplaintsPage() {
     try {
       const res = await API.put(`/admin/complaint/${complaintId}/status`, { status: newStatus });
       if (res.data.success) {
-        setMessage(`Complaint #${complaintId} status changed to ${newStatus}`);
+        setMessage(`Complaint ticket #${complaintId} marked as ${newStatus}.`);
         fetchComplaints();
       }
     } catch (err) {
@@ -49,18 +49,18 @@ export default function AdminComplaintsPage() {
       return {
         category: 'Plumbing',
         priority: 'High',
-        badge: 'badge-high',
+        badge: 'badge-coral',
         solution: 'Replace washers / seal pipe joint',
         eta: '12-24h'
       };
     }
-    if (/light|switch|fan|power|wire/i.test(text)) {
+    if (/light|switch|fan|power|wire|spark/i.test(text)) {
       return {
         category: 'Electrical',
-        priority: 'Medium',
-        badge: 'badge-medium',
-        solution: 'Electrician replacement of switch/fixture',
-        eta: '12-24h'
+        priority: /spark|smoke/i.test(text) ? 'Urgent' : 'Medium',
+        badge: /spark|smoke/i.test(text) ? 'badge-danger' : 'badge-warning',
+        solution: 'Electrician replacement of switch/regulator',
+        eta: '2-12h'
       };
     }
     if (/wifi|internet|network/i.test(text)) {
@@ -68,15 +68,15 @@ export default function AdminComplaintsPage() {
         category: 'Network / Wi-Fi',
         priority: 'Medium',
         badge: 'badge-info',
-        solution: 'Reset floor repeater & rebind MAC',
+        solution: 'Reset floor repeater & rebind MAC address',
         eta: '6-12h'
       };
     }
     return {
       category: 'General Facility',
       priority: 'Low',
-      badge: 'badge-low',
-      solution: 'Maintenance team physical audit',
+      badge: 'badge-approved',
+      solution: 'Maintenance staff onsite inspection',
       eta: '24-48h'
     };
   };
@@ -86,132 +86,134 @@ export default function AdminComplaintsPage() {
     return c.status === filter;
   });
 
+  const getStatusBadge = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'resolved':
+        return <span className="badge badge-resolved">Resolved</span>;
+      case 'in_progress':
+        return <span className="badge badge-info">In Progress</span>;
+      default:
+        return <span className="badge badge-pending">Open</span>;
+    }
+  };
+
   return (
-    <div className="app-container">
-      <Navbar />
-
-      <main className="main-content">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-          <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>Hostel Complaints & Maintenance Triage</h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              AI-assisted ticket routing, priority classification, and dispatch tracking
-            </p>
-          </div>
-        </div>
-
-        {message && (
-          <div
-            style={{
-              padding: '0.85rem 1.25rem',
-              borderRadius: 'var(--radius-md)',
-              marginBottom: '1.5rem',
-              backgroundColor: 'var(--success-bg)',
-              color: 'var(--success)',
-              border: '1px solid #a7f3d0',
-              fontWeight: '500'
-            }}
-          >
-            {message}
-          </div>
-        )}
-
-        {/* Filter buttons */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
-          {['all', 'open', 'in_progress', 'resolved'].map(status => (
+    <DashboardLayout
+      title="Maintenance Complaints Desk"
+      subtitle="Automated ticket triage, category diagnosis, and resolution workflow"
+    >
+      {/* Filters Bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {['all', 'open', 'in_progress', 'resolved'].map(tab => (
             <button
-              key={status}
-              onClick={() => setFilter(status)}
-              className={`btn btn-sm ${filter === status ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ textTransform: 'capitalize' }}
+              key={tab}
+              onClick={() => setFilter(tab)}
+              className={`btn btn-sm ${filter === tab ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ textTransform: 'capitalize', borderRadius: 'var(--radius-pill)', padding: '0.45rem 1rem' }}
             >
-              {status.replace('_', ' ')} ({complaints.filter(c => status === 'all' || c.status === status).length})
+              {tab.replace('_', ' ')} ({complaints.filter(c => tab === 'all' || c.status === tab).length})
             </button>
           ))}
         </div>
 
-        {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
-            <LoadingSpinner />
-          </div>
-        ) : (
-          <div className="card" style={{ padding: '1.5rem' }}>
-            {filteredComplaints.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-                No complaints found matching status '{filter}'.
-              </div>
-            ) : (
-              <div className="table-container">
-                <table className="modern-table">
-                  <thead>
-                    <tr>
-                      <th>Ticket</th>
-                      <th>Resident</th>
-                      <th>Issue & Description</th>
-                      <th>AI Classification & ETA</th>
-                      <th>Suggested Resolution</th>
-                      <th>Status Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredComplaints.map((c) => {
-                      const triage = getAITriageDetails(c);
-                      return (
-                        <tr key={c.id}>
-                          <td style={{ fontWeight: '600', color: 'var(--primary)' }}>#{c.id}</td>
-                          <td>
-                            <div style={{ fontWeight: '600' }}>{c.student?.name || `Student #${c.student_id}`}</div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                              Room {c.student?.room_number || '101'}
-                            </div>
-                          </td>
-                          <td style={{ maxWidth: '240px' }}>
-                            <strong style={{ fontSize: '0.9rem' }}>{c.title}</strong>
-                            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                              {c.description}
-                            </p>
-                          </td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                              <div style={{ display: 'flex', gap: '0.35rem' }}>
-                                <span className="badge badge-ai" style={{ fontSize: '0.7rem' }}>
-                                  {triage.category}
-                                </span>
-                                <span className={`badge ${triage.badge}`} style={{ fontSize: '0.7rem' }}>
-                                  {triage.priority}
-                                </span>
-                              </div>
-                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                                ⏱️ ETA: {triage.eta}
-                              </span>
-                            </div>
-                          </td>
-                          <td style={{ maxWidth: '200px', fontSize: '0.8rem', color: '#334155' }}>
-                            💡 {triage.solution}
-                          </td>
-                          <td>
-                            <select
-                              value={c.status}
-                              onChange={(e) => handleStatusChange(c.id, e.target.value)}
-                              disabled={statusUpdating === c.id}
-                              className="form-select"
-                              style={{ width: 'auto', padding: '0.35rem 0.6rem', fontSize: '0.8rem' }}
-                            >
-                              <option value="open">Open</option>
-                              <option value="in_progress">In Progress</option>
-                              <option value="resolved">Resolved</option>
-                            </select>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-    </div>
+        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          {filteredComplaints.length} ticket(s) under review
+        </span>
+      </div>
+
+      {message && (
+        <div
+          style={{
+            padding: '0.85rem 1.25rem',
+            borderRadius: 'var(--radius-md)',
+            marginBottom: '1.5rem',
+            backgroundColor: 'var(--success-bg)',
+            color: 'var(--success)',
+            border: '1px solid rgba(16, 185, 129, 0.2)',
+            fontWeight: '500'
+          }}
+        >
+          {message}
+        </div>
+      )}
+
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
+          <LoadingSpinner />
+        </div>
+      ) : (
+        <div className="card" style={{ padding: '1.5rem' }}>
+          {filteredComplaints.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+              No facility tickets match the '{filter}' view.
+            </div>
+          ) : (
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Resident / Quarter</th>
+                    <th>Issue Subject</th>
+                    <th>Automated Classification</th>
+                    <th>Recommended Fix</th>
+                    <th>Current Status</th>
+                    <th>Status Update</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredComplaints.map((c) => {
+                    const ai = getAITriageDetails(c);
+                    return (
+                      <tr key={c.id}>
+                        <td style={{ fontWeight: '600', color: 'var(--primary)' }}>#{c.id}</td>
+                        <td>
+                          <div style={{ fontWeight: '600', color: 'var(--text-main)' }}>{c.student?.name || `Student #${c.student_id}`}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                            Room {c.student?.room_number || '101'}
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: '600', color: 'var(--text-main)', fontSize: '0.88rem' }}>{c.title}</div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', maxWidth: '240px' }}>{c.description}</div>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                            <span className={`badge ${ai.badge}`} style={{ fontSize: '0.7rem' }}>
+                              {ai.category} • {ai.priority}
+                            </span>
+                            <span style={{ fontSize: '0.7rem', color: 'var(--text-subtle)' }}>
+                              Est: {ai.eta}
+                            </span>
+                          </div>
+                        </td>
+                        <td style={{ maxWidth: '200px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                          {ai.solution}
+                        </td>
+                        <td>{getStatusBadge(c.status)}</td>
+                        <td>
+                          <select
+                            value={c.status}
+                            disabled={statusUpdating === c.id}
+                            onChange={(e) => handleStatusChange(c.id, e.target.value)}
+                            className="form-select"
+                            style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem', width: 'auto' }}
+                          >
+                            <option value="open">Open</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                          </select>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </DashboardLayout>
   );
 }

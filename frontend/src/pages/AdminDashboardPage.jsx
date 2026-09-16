@@ -2,10 +2,20 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
-import Navbar from '../components/Navbar';
+import DashboardLayout from '../components/DashboardLayout';
 import StatCard from '../components/StatCard';
 import AIInsightCard from '../components/AIInsightCard';
 import LoadingSpinner from '../components/LoadingSpinner';
+import {
+  UsersIcon,
+  ClockIcon,
+  ComplaintIcon,
+  BuildingIcon,
+  CpuIcon,
+  LeaveIcon,
+  NoticeIcon,
+  ShieldIcon
+} from '../components/Icons';
 
 export default function AdminDashboardPage() {
   const [dashboardData, setDashboardData] = useState(null);
@@ -30,12 +40,11 @@ export default function AdminDashboardPage() {
 
   if (loading) {
     return (
-      <div className="app-container">
-        <Navbar />
+      <DashboardLayout title="Warden Operations Telemetry">
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
           <LoadingSpinner />
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
@@ -52,71 +61,75 @@ export default function AdminDashboardPage() {
   const aiAlerts = dashboardData?.aiIntelligence?.alerts || [];
 
   return (
-    <div className="app-container">
-      <Navbar />
-
-      <main className="main-content">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-              <h1 style={{ fontSize: '1.85rem', fontWeight: '800' }}>Hostel Operations Overview</h1>
-              <span className="badge badge-ai">✦ AI Monitored</span>
-            </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              Real-time administrative telemetry, occupancy tracking, and AI anomaly alerts
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <Link to="/admin/leaves" className="btn btn-primary">
-              📋 Review Leaves ({stats.pendingLeaves})
-            </Link>
-            <Link to="/admin/complaints" className="btn btn-ai">
-              🛠️ Triage Issues ({stats.openComplaints})
-            </Link>
-          </div>
+    <DashboardLayout
+      title="Hostel Operations Telemetry"
+      subtitle="Real-time administrative telemetry, occupancy tracking, and automated anomaly monitoring"
+    >
+      {/* Top Banner with Action Buttons */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <span className="badge badge-ai" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}>
+            <ShieldIcon size={14} />
+            Chief Warden Desk • System Online
+          </span>
         </div>
 
-        {/* Operational Stats Grid */}
-        <div className="stats-grid">
-          <StatCard
-            title="Registered Residents"
-            value={stats.totalStudents}
-            color="#4f46e5"
-            icon="👥"
-            subtitle="Active student roster"
-          />
-          <StatCard
-            title="Pending Outpasses"
-            value={stats.pendingLeaves}
-            color="#f59e0b"
-            icon="⏳"
-            subtitle="Needs warden signoff"
-          />
-          <StatCard
-            title="Open Complaints"
-            value={stats.openComplaints}
-            color="#ef4444"
-            icon="⚠️"
-            subtitle="Maintenance tickets"
-          />
-          <StatCard
-            title="Active Bulletins"
-            value={stats.totalNotices}
-            color="#10b981"
-            icon="📢"
-            subtitle="Published notices"
-          />
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <Link to="/admin/leaves" className="btn btn-primary" style={{ borderRadius: 'var(--radius-pill)' }}>
+            <LeaveIcon size={16} />
+            Process Leaves ({stats.pendingLeaves})
+          </Link>
+          <Link to="/admin/complaints" className="btn btn-secondary" style={{ borderRadius: 'var(--radius-pill)' }}>
+            <ComplaintIcon size={16} />
+            Triage Desk ({stats.openComplaints})
+          </Link>
         </div>
+      </div>
 
+      {/* Primary Stats Grid matching Reference */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
+        <StatCard
+          title="Registered Residents"
+          value={stats.totalStudents}
+          color="#5648e5"
+          icon={<UsersIcon size={18} />}
+          subtitle="Enrolled hostel directory"
+        />
+        <StatCard
+          title="Pending Outpasses"
+          value={stats.pendingLeaves}
+          color="#ff7675"
+          icon={<ClockIcon size={18} />}
+          subtitle="Awaiting authorization"
+        />
+        <StatCard
+          title="Open Maintenance"
+          value={stats.openComplaints}
+          color="#f59e0b"
+          icon={<ComplaintIcon size={18} />}
+          subtitle="Active facility repairs"
+        />
+        <StatCard
+          title="Total Rooms Allocated"
+          value={stats.totalRooms || 3}
+          color="#10b981"
+          icon={<BuildingIcon size={18} />}
+          subtitle="Blocks A & B capacity"
+        />
+      </div>
+
+      {/* 2-Column Section: Operational Intelligence & Reference Dark Hero Card */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem', marginBottom: '1.75rem' }}>
         {/* AI Operational Intelligence Alerts */}
-        <div style={{ marginBottom: '2.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-            <span style={{ fontSize: '1.25rem' }}>✦</span>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: '700' }}>AI Hostel Operations Intelligence</h2>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1rem' }}>
+            <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <CpuIcon size={16} />
+            </div>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: '700' }}>Administrative Intelligence & Alerts</h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {aiAlerts.length > 0 ? (
               aiAlerts.map((alert, idx) => (
                 <AIInsightCard
@@ -140,41 +153,96 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Quick Navigations */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
-          <Link to="/admin/students" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>👥</div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.25rem' }}>Student Roster</h3>
-            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
-              Search residents, view room allocations, and export records to CSV.
-            </p>
-          </Link>
+        {/* Reference Image Right Column Dark Card */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div className="card-ref-hero-dark">
+            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.8, fontWeight: 700 }}>
+              Occupancy Telemetry
+            </span>
+            <div style={{ margin: '1rem 0' }}>
+              <div style={{ fontSize: '2.25rem', fontWeight: 800 }}>88%</div>
+              <p style={{ fontSize: '0.82rem', opacity: 0.85 }}>Hostel Capacity Utilization</p>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0.75rem', background: 'rgba(255, 255, 255, 0.1)', borderRadius: 'var(--radius-sm)' }}>
+                <span>Staff On Duty:</span>
+                <strong>Chief Warden Desk</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0.75rem', background: 'rgba(255, 255, 255, 0.1)', borderRadius: 'var(--radius-sm)' }}>
+                <span>Emergency Contact:</span>
+                <strong>Security Ext. 104</strong>
+              </div>
+            </div>
+          </div>
 
-          <Link to="/admin/leaves" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📋</div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.25rem' }}>Leave Management</h3>
-            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
-              Approve or reject outpass requests with AI risk predictions.
-            </p>
-          </Link>
-
-          <Link to="/admin/complaints" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🛠️</div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.25rem' }}>Maintenance Triage</h3>
-            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
-              View categorized facility complaints and update progress status.
-            </p>
-          </Link>
-
-          <Link to="/admin/notices" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📢</div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.25rem' }}>Hostel Bulletins</h3>
-            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
-              Publish announcements, policy changes, and event notices.
-            </p>
-          </Link>
+          <div className="card" style={{ padding: '1.25rem' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Warden Workflows
+            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <Link to="/admin/students" className="sidebar-link" style={{ background: 'var(--surface-secondary)', color: 'var(--text-main)' }}>
+                <UsersIcon size={16} color="var(--primary)" />
+                <span style={{ fontSize: '0.85rem' }}>Resident Roster & CSV</span>
+              </Link>
+              <Link to="/admin/leaves" className="sidebar-link" style={{ background: 'var(--surface-secondary)', color: 'var(--text-main)' }}>
+                <LeaveIcon size={16} color="var(--primary)" />
+                <span style={{ fontSize: '0.85rem' }}>Authorize Leave Requests</span>
+              </Link>
+              <Link to="/admin/complaints" className="sidebar-link" style={{ background: 'var(--surface-secondary)', color: 'var(--text-main)' }}>
+                <ComplaintIcon size={16} color="var(--primary)" />
+                <span style={{ fontSize: '0.85rem' }}>Manage Facility Repairs</span>
+              </Link>
+              <Link to="/admin/notices" className="sidebar-link" style={{ background: 'var(--surface-secondary)', color: 'var(--text-main)' }}>
+                <NoticeIcon size={16} color="var(--primary)" />
+                <span style={{ fontSize: '0.85rem' }}>Broadcast Circulars</span>
+              </Link>
+            </div>
+          </div>
         </div>
-      </main>
-    </div>
+      </div>
+
+      {/* Operational Module Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+        <Link to="/admin/students" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
+            <UsersIcon size={20} />
+          </div>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '700', marginBottom: '0.35rem' }}>Student Roster</h3>
+          <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
+            Access resident records, manage quarter allocations, and export data.
+          </p>
+        </Link>
+
+        <Link to="/admin/leaves" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--accent-coral-light)', color: 'var(--accent-coral)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
+            <LeaveIcon size={20} />
+          </div>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '700', marginBottom: '0.35rem' }}>Leave Approvals</h3>
+          <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
+            Review outpass applications with automated policy risk scores.
+          </p>
+        </Link>
+
+        <Link to="/admin/complaints" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#fef3c7', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
+            <ComplaintIcon size={20} />
+          </div>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '700', marginBottom: '0.35rem' }}>Facility Triage</h3>
+          <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
+            Monitor technician assignments and progress on reported repairs.
+          </p>
+        </Link>
+
+        <Link to="/admin/notices" className="card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
+            <NoticeIcon size={20} />
+          </div>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '700', marginBottom: '0.35rem' }}>Circular Broadcaster</h3>
+          <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
+            Issue hostel bulletins, inspection notices, and quiet hour schedules.
+          </p>
+        </Link>
+      </div>
+    </DashboardLayout>
   );
 }

@@ -1,34 +1,23 @@
 // frontend/src/components/StatCard.jsx
 import React from 'react';
+import { SparklineMini } from './Icons';
 
-export default function StatCard({ title, value, color = '#4f46e5', icon, subtitle }) {
+export default function StatCard({ title, value, color = '#5648e5', icon, subtitle, trend }) {
   return (
-    <div
-      className="card"
-      style={{
-        padding: '1.25rem',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        borderLeft: `4px solid ${color}`
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-muted)' }}>
-          {title}
-        </span>
+    <div className="card-ref-stat">
+      <div className="card-ref-stat-header">
+        <span className="card-ref-stat-title">{title}</span>
         {icon && (
           <div
             style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '8px',
-              backgroundColor: `${color}15`,
+              width: '34px',
+              height: '34px',
+              borderRadius: '10px',
+              backgroundColor: `${color}14`,
               color: color,
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1rem'
+              justifyContent: 'center'
             }}
           >
             {icon}
@@ -36,15 +25,23 @@ export default function StatCard({ title, value, color = '#4f46e5', icon, subtit
         )}
       </div>
 
-      <div style={{ fontSize: '1.85rem', fontWeight: '700', color: 'var(--text-main)', lineHeight: 1.2 }}>
+      <div className="card-ref-stat-value">
         {value !== undefined ? value : '—'}
       </div>
 
-      {subtitle && (
-        <span style={{ fontSize: '0.75rem', color: 'var(--text-subtle)', marginTop: '0.35rem' }}>
-          {subtitle}
-        </span>
-      )}
+      <div className="card-ref-stat-footer">
+        {subtitle ? (
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+            {subtitle}
+          </span>
+        ) : (
+          <span style={{ fontSize: '0.78rem', color: color, fontWeight: 600 }}>
+            {trend || 'Active Status'}
+          </span>
+        )}
+
+        <SparklineMini color={color} />
+      </div>
     </div>
   );
 }
